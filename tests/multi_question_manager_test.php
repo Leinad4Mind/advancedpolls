@@ -34,6 +34,9 @@ class multi_question_manager_test extends TestCase
 
 		$new_option = array($this->question('Question', false, array(10, 0)));
 		$this->assertTrue($manager->changed($existing, $new_option));
+		$limited = $existing;
+		$limited[0]['max_options'] = 1;
+		$this->assertTrue($manager->changed($existing, $limited));
 
 		$this->assertTrue($manager->changed($existing, array()));
 	}

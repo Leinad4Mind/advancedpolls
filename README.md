@@ -20,7 +20,7 @@ Advanced Polls extends phpBB's poll system with scheduled starts, configurable v
 - Numeric scoring polls with a configurable minimum and maximum score.
 - Scoring results can show accumulated points or the arithmetic average per option.
 - Ordered ranking polls: users select options in preference order and the configured decreasing point values are assigned automatically.
-- Multi-question polls presented as pages within one ballot. All questions share the poll type, limits, points, visibility, and vote-change rules.
+- Multi-question polls presented as pages within one ballot. Questions share the poll type, points, visibility, and vote-change rules. Each additional question can use a lower selection limit and inherits the first ranking point values.
 - Each question can be required or optional, allowing users to continue without answering optional pages.
 
 ### Voting and visibility
@@ -57,6 +57,17 @@ Advanced Polls extends phpBB's poll system with scheduled starts, configurable v
 - Votes belonging to deleted accounts follow the selected phpBB deletion operation: retaining posts preserves the vote under the retained username, while deleting posts removes the vote.
 
 ## Changes by release
+
+### 1.8.0
+
+- Allow additional questions to specify a lower selection limit, including shorter ranked ballots that use the first configured point values.
+- Make completed-vote result visibility consistent across vote modes, scoring, rankings, multi-question ballots and the poll directory.
+- Refresh result visibility when a voter changes a completed ballot.
+- Keep primary and additional question controls independent when their option IDs coincide.
+- Preserve the voter lists for every option in additional questions when the poll is reopened.
+- Allow readers to navigate required questions after voting has finished or the poll has closed.
+- Add browser regression coverage for these behaviours in the Docker lab.
+- Clarify ACP configuration and poll-ended notification types.
 
 ### 1.7.9
 
@@ -194,7 +205,7 @@ No additional setup is required for the remaining features.
 3. Enable the extension again so phpBB can apply the new migrations.
 4. Purge the phpBB cache and review the extension settings and permissions.
 
-Always use this disable/replace/enable sequence. Version 1.7.9 includes the server-side check of the "Limit votes" option, the multi-question voting fix, the posting-form fix for the options-per-user field, the corrected ACP confirmation target, explicit POST handling for confirmed cleanup actions, resumable poll-data cleanup, and the scheduled-start schema correction from version 1.7.1. phpBB must run all pending migrations before using these features.
+Always use this disable/replace/enable sequence. Version 1.8.0 adds optional per-question selection limits. The migration keeps existing questions on the main poll limit and preserves their votes. phpBB must run all pending migrations before using the new features.
 
 ## Poll data cleanup
 

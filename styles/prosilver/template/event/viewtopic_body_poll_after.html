@@ -1,9 +1,10 @@
 <!-- IF AP_HAS_MULTI_QUESTIONS -->
 <div id="ap-multi-poll" class="ap-multi-poll" data-no-vote="<!-- IF AP_MULTI_NO_VOTE -->1<!-- ELSE -->0<!-- ENDIF -->" data-vote-url="{AP_MULTI_VOTE_URL}" data-type="{AP_MULTI_TYPE}" data-max-options="{AP_MULTI_MAX_OPTIONS}" data-total-value="{AP_MULTI_TOTAL_VALUE}" data-max-value="{AP_MULTI_MAX_VALUE}" data-score-result="{AP_MULTI_SCORE_RESULT}" data-show-percent="<!-- IF AP_MULTI_SHOW_PERCENT -->1<!-- ELSE -->0<!-- ENDIF -->" data-rank-points="{AP_MULTI_RANK_POINTS}" data-primary-required="<!-- IF AP_PRIMARY_REQUIRED -->1<!-- ELSE -->0<!-- ENDIF -->" data-required-error="{L_AP_REQUIRED_QUESTION_MISSING}" data-ranking-error="{L_AP_RANK_SELECTION_INCOMPLETE}" data-too-many-error="{L_TOO_MANY_VOTE_OPTIONS}" data-total-error="{L_AP_TOO_MANY_VOTES}" data-voters-label="{L_AP_VOTERS}{L_COLON}" data-none-label="{L_AP_NONE}">
 	<!-- BEGIN ap_question -->
-	<section class="ap-poll-page ap-extra-page panel" data-question-id="{ap_question.ID}" data-required="<!-- IF ap_question.REQUIRED -->1<!-- ELSE -->0<!-- ENDIF -->" hidden>
+	<section class="ap-poll-page ap-extra-page panel" data-question-id="{ap_question.ID}" data-max-options="{{ ap_question.MAX_OPTIONS }}" data-ranking-error="{{ ap_question.RANK_EXPLAIN|e('html_attr') }}" data-required="<!-- IF ap_question.REQUIRED -->1<!-- ELSE -->0<!-- ENDIF -->" hidden>
 		<div class="inner panel-body">
 			<h2 class="poll-title">{ap_question.TEXT}<!-- IF ap_question.REQUIRED --> <span class="ap-required-mark" aria-label="{L_AP_QUESTION_REQUIRED}">*</span><!-- ENDIF --></h2>
+			{% if ap_question.RANK_EXPLAIN %}<p>{{ ap_question.RANK_EXPLAIN }}</p>{% endif %}
 			<fieldset class="polls">
 			<!-- BEGIN option -->
 				<dl data-poll-option-id="{ap_question.option.ID}">
@@ -15,7 +16,7 @@
 						<!-- ELSEIF AP_MULTI_TYPE == 2 -->
 						<label class="ap-ranking-choice"><input type="checkbox" id="ap_vote_{ap_question.ID}_{ap_question.option.ID}" class="ap-multi-rank" data-option-id="{ap_question.option.ID}" data-current-value="{ap_question.option.VALUE}"<!-- IF ap_question.option.SELECTED --> checked="checked"<!-- ENDIF --> /> <span class="ap-rank-badge"><!-- IF ap_question.option.RANK -->{ap_question.option.RANK}<!-- ENDIF --></span></label>
 						<!-- ELSE -->
-						<input type="<!-- IF AP_MULTI_MAX_OPTIONS > 1 -->checkbox<!-- ELSE -->radio<!-- ENDIF -->" id="ap_vote_{ap_question.ID}_{ap_question.option.ID}" class="ap-multi-choice" name="ap_question_{ap_question.ID}" data-option-id="{ap_question.option.ID}"<!-- IF ap_question.option.SELECTED --> checked="checked"<!-- ENDIF --> />
+						<input type="{% if ap_question.MAX_OPTIONS > 1 %}checkbox{% else %}radio{% endif %}" id="ap_vote_{ap_question.ID}_{ap_question.option.ID}" class="ap-multi-choice" name="ap_question_{ap_question.ID}" data-option-id="{ap_question.option.ID}"<!-- IF ap_question.option.SELECTED --> checked="checked"<!-- ENDIF --> />
 						<!-- ENDIF -->
 					</dd>
 					<!-- ENDIF -->

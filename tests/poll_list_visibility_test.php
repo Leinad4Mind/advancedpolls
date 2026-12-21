@@ -14,6 +14,7 @@ use PHPUnit\Framework\TestCase;
 use phpbb\db\driver\driver_interface;
 use wolfsblvt\advancedpolls\controller\poll_list;
 use wolfsblvt\advancedpolls\core\poll_options;
+use wolfsblvt\advancedpolls\core\multi_question_manager;
 
 class poll_list_visibility_test extends TestCase
 {
@@ -21,7 +22,7 @@ class poll_list_visibility_test extends TestCase
 	{
 		$controller = $this->controller($this->leader_db());
 
-		$leaders = $controller->visible_leaders($this->topics(poll_options::VISIBILITY_DEFAULT), array(10 => 1), array(10 => false));
+		$leaders = $controller->visible_leaders($this->topics(poll_options::VISIBILITY_DEFAULT), $this->participation(1), [10 => false]);
 
 		$this->assertSame(5, $leaders[10]['value']);
 	}
@@ -32,7 +33,7 @@ class poll_list_visibility_test extends TestCase
 		$db->expects($this->never())->method('sql_query');
 		$controller = $this->controller($db);
 
-		$leaders = $controller->visible_leaders($this->topics(poll_options::VISIBILITY_PRIVATE), array(10 => 1), array(10 => false));
+		$leaders = $controller->visible_leaders($this->topics(poll_options::VISIBILITY_PRIVATE), $this->participation(1), [10 => false]);
 
 		$this->assertSame(array(), $leaders);
 	}
@@ -46,13 +47,34 @@ class poll_list_visibility_test extends TestCase
 		$this->assertSame(5, $leaders[10]['value']);
 	}
 
+	public function test_completed_visibility_does_not_depend_on_vote_mode()
+	{
+		foreach ([poll_options::VOTE_MODE_NO_CHANGE, poll_options::VOTE_MODE_CHANGE, poll_options::VOTE_MODE_INCREMENTAL] as $mode)
+		{
+			$topics = $this->topics(poll_options::VISIBILITY_VOTE_COMPLETED);
+			$topics[10]['poll_max_options'] = 2;
+			$topics[10]['wolfsblvt_poll_vote_mode'] = $mode;
+			$controller = $this->controller($this->leader_db());
+			$this->assertSame([], $controller->visible_leaders($topics, $this->participation(1), [10 => false]));
+			$this->assertSame(5, $controller->visible_leaders($topics, $this->participation(2), [10 => false])[10]['value']);
+		}
+	}
+
+	private function participation(int $count): array
+	{
+		return [10 => ['vote_count' => $count, 'score_total' => $count, 'abstained' => false]];
+	}
+
 	private function controller(driver_interface $db)
 	{
-		return new class($db) extends poll_list
+		$manager = $this->createMock(multi_question_manager::class);
+		$manager->method('load')->willReturn([]);
+		return new class($db, $manager) extends poll_list
 		{
-			public function __construct(driver_interface $db)
+			public function __construct(driver_interface $db, multi_question_manager $manager)
 			{
 				$this->db = $db;
+				$this->multi_question_manager = $manager;
 			}
 
 			public function visible_leaders(array $topics, array $participation, array $manageable)

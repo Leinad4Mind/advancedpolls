@@ -47,7 +47,7 @@ class multi_question_manager
 	 */
 	public function load($topic_id)
 	{
-		$sql = 'SELECT question_id, question_order, question_text, question_required
+		$sql = 'SELECT question_id, question_order, question_text, question_required, question_max_options
 			FROM ' . $this->questions_table . '
 			WHERE topic_id = ' . (int) $topic_id . '
 			ORDER BY question_order ASC, question_id ASC';
@@ -61,6 +61,7 @@ class multi_question_manager
 				'order' => (int) $row['question_order'],
 				'text' => $row['question_text'],
 				'required' => !empty($row['question_required']),
+				'max_options' => (int) ($row['question_max_options'] ?? 0),
 				'options' => array(),
 			);
 		}
@@ -289,6 +290,7 @@ class multi_question_manager
 					'question_order' => (int) $question['order'],
 					'question_text' => (string) $question['text'],
 					'question_required' => $question['required'] ? 1 : 0,
+					'question_max_options' => (int) ($question['max_options'] ?? 0),
 				);
 				if ($question_id && isset($existing_questions[$question_id]))
 				{
@@ -349,7 +351,8 @@ class multi_question_manager
 		foreach ($submitted as $question)
 		{
 			$question_id = (int) $question['id'];
-			if (!$question_id || !isset($stored[$question_id]) || (bool) $stored[$question_id]['required'] !== (bool) $question['required'])
+			if (!$question_id || !isset($stored[$question_id]) || (bool) $stored[$question_id]['required'] !== (bool) $question['required']
+				|| (int) ($stored[$question_id]['max_options'] ?? 0) !== (int) ($question['max_options'] ?? 0))
 			{
 				return true;
 			}

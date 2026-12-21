@@ -20,7 +20,7 @@ class package_validation_test extends TestCase
 
 		$this->assertSame(JSON_ERROR_NONE, json_last_error());
 		$this->assertSame('phpbb-extension', $composer['type']);
-		$this->assertSame('1.7.9', $composer['version']);
+		$this->assertSame('1.8.0', $composer['version']);
 		$this->assertSame('GPL-2.0-only', $composer['license']);
 		$this->assertSame('>=7.1.3', $composer['require']['php']);
 		$this->assertSame('>=3.3.0,<4.0.0@dev', $composer['extra']['soft-require']['phpbb/phpbb']);
@@ -32,6 +32,7 @@ class package_validation_test extends TestCase
 		$this->assertFileExists($this->extension_root() . '/language/en/acp_cleanup.php');
 		$this->assertFileExists($this->extension_root() . '/migrations/v1_7_2_data.php');
 		$this->assertFileExists($this->extension_root() . '/migrations/v1_7_2_poll_list_order.php');
+		$this->assertFileExists($this->extension_root() . '/migrations/v1_8_0_question_limits.php');
 	}
 
 	public function test_services_register_listener_core_controller_cron_and_notification()
@@ -304,6 +305,9 @@ class package_validation_test extends TestCase
 		$this->assertStringContainsString('function apAdjustStartDateTime(value)', $start_date);
 
 		$multi_template = file_get_contents($root . 'template/event/viewtopic_body_poll_after.html');
+		$primary_template = file_get_contents($root . 'template/event/viewtopic_body_poll_option_after.html');
+		$this->assertStringContainsString('jxdom-target="form.topic_poll [data-poll-option-id=', $primary_template);
+		$this->assertStringNotContainsString('jxdom-target="[data-poll-option-id=', $primary_template);
 		$multi_vote = file_get_contents($root . 'template/js/multi_question_vote.js');
 		$this->assertStringContainsString('data-vote-url="{AP_MULTI_VOTE_URL}"', $multi_template);
 		$this->assertStringContainsString('ap-poll-previous', $multi_template);
@@ -373,10 +377,10 @@ class package_validation_test extends TestCase
 		$this->assertStringNotContainsString("htmlspecialchars(censor_text(\$topic['topic_title'])", $poll_list);
 		$this->assertStringNotContainsString("htmlspecialchars(censor_text(\$topic['forum_name'])", $poll_list);
 		$this->assertStringContainsString('t.wolfsblvt_poll_vote_mode', $poll_list);
-		$this->assertStringContainsString('COUNT(*) AS vote_count', $poll_list);
+		$this->assertStringContainsString('END) AS vote_count', $poll_list);
 		$this->assertStringContainsString("AND vote_user_id = ' . (int) \$this->user->data['user_id']", $poll_list);
 		$this->assertStringContainsString('poll_options::results_are_hidden(', $poll_list);
-		$this->assertStringContainsString('poll_options::VOTE_MODE_INCREMENTAL', $poll_list);
+		$this->assertStringContainsString('poll_options::votes_are_complete(', $poll_list);
 		$this->assertStringContainsString('!empty($manageable[$topic_id])', $poll_list);
 		$this->assertStringContainsString("\$ended ? 'AP_POLL_LIST_WINNER' : 'AP_POLL_LIST_LEADING'", $poll_list);
 		$this->assertStringContainsString("check_form_key('advancedpolls_manage')", $poll_list);

@@ -87,6 +87,7 @@ services:
             - '@template'
             - '@user'
             - '@wolfsblvt.advancedpolls.poll_status_manager'
+            - '@wolfsblvt.advancedpolls.multi_question_manager'
             - '%core.root_path%'
             - '%core.php_ext%'
     wolfsblvt.advancedpolls.notification.type.pollended:

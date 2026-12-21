@@ -631,6 +631,7 @@ class advancedpolls
 		$update = $this->request->variable('update', false);
 
 		$poll_type = $this->resolve_poll_type($topic_data);
+		$topic_data['wolfsblvt_poll_type'] = $poll_type;
 		$s_is_scoring = $poll_type === poll_options::TYPE_SCORING;
 		$s_is_ranking = $poll_type === poll_options::TYPE_RANKING;
 		$s_is_weighted = $s_is_scoring || $s_is_ranking;
@@ -690,7 +691,7 @@ class advancedpolls
 		$poll_ended = !empty($topic_data['poll_length'])
 			&& (int) $topic_data['poll_start'] + (int) $topic_data['poll_length'] <= time();
 		$has_participated = $has_abstained || !empty($cur_voted_val);
-		$vote_completed = $has_abstained || !$s_vote_incomplete;
+		$vote_completed = $has_abstained || poll_options::votes_are_complete($topic_data, count($cur_voted_val), $cur_total_val);
 		$visibility = isset($topic_data['wolfsblvt_poll_visibility'])
 			? (int) $topic_data['wolfsblvt_poll_visibility']
 			: (!empty($topic_data['wolfsblvt_poll_votes_hide']) ? poll_options::VISIBILITY_PRIVATE : poll_options::VISIBILITY_DEFAULT);
@@ -917,7 +918,7 @@ class advancedpolls
 					'total_votes'      => array_sum($vote_counts),
 					'can_vote'         => $s_vote_incomplete || $s_can_change_vote,
 				];
-				$this->hide_ajax_results($data, $topic_data, sizeof($valid_user_votes) > 0, !$data['can_vote']);
+				$this->hide_ajax_results($data, $topic_data, count($valid_user_votes) > 0, poll_options::votes_are_complete($topic_data, count($valid_user_votes), $voted_total_val));
 				if (empty($data['results_hidden']))
 				{
 					$data['score_breakdowns'] = $this->format_score_breakdowns(
@@ -1002,7 +1003,8 @@ class advancedpolls
 			$data['can_vote'] = false;
 		}
 
-		$vote_completed = !$data['can_vote'];
+		$vote_count = count($data['user_votes']);
+		$vote_completed = poll_options::votes_are_complete($topic_data, $vote_count, $vote_count);
 		$this->hide_ajax_results($data, $topic_data, $has_voted, $vote_completed);
 	}
 

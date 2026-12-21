@@ -49,8 +49,8 @@
 	</dl>
 <!-- ENDIF -->
 <!-- IF WOLFSBLVT_POLL_SCORING -->
-	<span class="hidden" jxdom-target="[data-poll-option-id={poll_option.POLL_OPTION_ID}]" jxdom-find="dd.poll_option_select" jxdom-action="remove"></span>
-	<dl class="hidden" jxdom-target="[data-poll-option-id={poll_option.POLL_OPTION_ID}]" jxdom-find="> :first-child" jxdom-action="after">
+	<span class="hidden" jxdom-target="form.topic_poll [data-poll-option-id={poll_option.POLL_OPTION_ID}]" jxdom-find="dd.poll_option_select" jxdom-action="remove"></span>
+	<dl class="hidden" jxdom-target="form.topic_poll [data-poll-option-id={poll_option.POLL_OPTION_ID}]" jxdom-find="> :first-child" jxdom-action="after">
 		<dd style="width: auto;" class="poll_option_select">
 		<!-- IF AP_IS_SCORING -->
 			<select name="vote_id[{poll_option.POLL_OPTION_ID}]" id="vote_{poll_option.POLL_OPTION_ID}"<!-- IF not S_CAN_VOTE --> disabled="disabled"<!-- ENDIF -->>{poll_option.AP_POLL_OPTION_OPTS}</select>

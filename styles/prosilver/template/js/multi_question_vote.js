@@ -21,9 +21,14 @@
 	var $pages = $native.add($container.find('.ap-extra-page'));
 	var pageIndex = 0;
 	var submitting = false;
+	var canVote = $container.find('.ap-poll-submit').length > 0;
 
 	$native.removeAttr('data-ajax').off('submit').attr('data-question-id', 'primary').attr('data-required', $container.data('primary-required'));
 	$native.find('.poll_vote').hide();
+
+	function pageMaxOptions($page) {
+		return parseInt($page.attr('data-max-options'), 10) || maxOptions;
+	}
 
 	function extraRankOrder($page) {
 		var order = [];
@@ -51,9 +56,9 @@
 		var optionId = parseInt($choice.data('option-id'), 10);
 		order = order.filter(function (id) { return id !== optionId; });
 		if ($choice.prop('checked')) {
-			if (order.length >= maxOptions) {
+			if (order.length >= pageMaxOptions($page)) {
 				$choice.prop('checked', false);
-				showMessage($container.data('ranking-error'), true);
+				showMessage($page.attr('data-ranking-error') || $container.data('ranking-error'), true);
 			} else {
 				order.push(optionId);
 			}
@@ -102,6 +107,7 @@
 	}
 
 	function validatePage($page) {
+		if (!canVote) { return true; }
 		var answer = pageAnswer($page);
 		var values = Object.keys(answer).map(function (id) { return answer[id]; });
 		var required = String($page.attr('data-required')) === '1';
@@ -112,19 +118,19 @@
 			}
 			return true;
 		}
-		if (type === 2 && values.length !== maxOptions) {
-			showMessage($container.data('ranking-error'), true);
+		if (type === 2 && values.length !== pageMaxOptions($page)) {
+			showMessage($page.attr('data-ranking-error') || $container.data('ranking-error'), true);
 			return false;
 		}
 		if (type === 1 && values.reduce(function (sum, value) { return sum + value; }, 0) > totalValue) {
 			showMessage($container.data('total-error'), true);
 			return false;
 		}
-		if (type === 1 && values.length > maxOptions) {
+		if (type === 1 && values.length > pageMaxOptions($page)) {
 			showMessage($container.data('too-many-error'), true);
 			return false;
 		}
-		if (type === 0 && values.length > maxOptions) {
+		if (type === 0 && values.length > pageMaxOptions($page)) {
 			showMessage($container.data('too-many-error'), true);
 			return false;
 		}
@@ -139,7 +145,7 @@
 		});
 		$container.find('.ap-poll-previous').toggle(pageIndex > 0);
 		$container.find('.ap-poll-next').toggle(pageIndex < $pages.length - 1);
-		$container.find('.ap-poll-submit').toggle(pageIndex === $pages.length - 1);
+		$container.find('.ap-poll-submit').toggle(canVote && pageIndex === $pages.length - 1);
 		$container.find('.ap-poll-progress').text((pageIndex + 1) + ' / ' + $pages.length);
 	}
 
@@ -153,6 +159,10 @@
 			answers[String($(this).attr('data-question-id'))] = pageAnswer($(this));
 		});
 		return answers;
+	}
+
+	function hideResults() {
+		$pages.find('[data-poll-option-id] .resultbar, .poll_option_percent, .poll_total_votes, .poll_voters_box, .poll_all_voters, .poll_abstainers_box, .ap-score-breakdown-widget').addClass('hidden');
 	}
 
 	function updateResults(results) {
@@ -187,7 +197,7 @@
 					$widget = $('<dd class="ap-score-breakdown-widget"><button type="button" class="ap-score-breakdown-trigger" aria-expanded="false"></button><span class="ap-score-breakdown-popup" role="tooltip"><strong></strong><span class="ap-score-breakdown-list"></span></span></dd>');
 					$option.append($widget);
 				}
-				$widget.find('.ap-score-breakdown-trigger').text(breakdown.total).attr('aria-label', breakdown.total + '. ' + breakdown.label);
+				$widget.removeClass('hidden').find('.ap-score-breakdown-trigger').text(breakdown.total).attr('aria-label', breakdown.total + '. ' + breakdown.label);
 				$widget.find('strong').text(breakdown.label);
 				$widget.find('.ap-score-breakdown-list').html(breakdown.detail);
 				if (breakdown.average_mode) {
@@ -225,13 +235,13 @@
 	}
 
 	function submitBallot() {
+		if (!canVote || submitting) { return; }
 		for (var index = 0; index < $pages.length; index++) {
 			if (!validatePage($pages.eq(index))) {
 				showPage(index);
 				return;
 			}
 		}
-		if (submitting) { return; }
 		submitting = true;
 		var tokenData = {};
 		$.each($native.serializeArray(), function (_, field) {
@@ -247,12 +257,15 @@
 			data: tokenData
 		}).done(function (response) {
 			showMessage(response.message, false);
-			if (!response.results_hidden) {
+			if (response.results_hidden) {
+				hideResults();
+			} else {
 				updateResults(response.results);
 				updateBreakdowns(response.breakdowns);
 				updateVoters(response.voters);
 			}
-			if (!response.can_vote) {
+			canVote = Boolean(response.can_vote);
+			if (!canVote) {
 				$pages.find(':input').prop('disabled', true);
 				$container.find('.ap-poll-submit').hide();
 				$native.find('.poll_view_results').hide();
@@ -287,12 +300,15 @@
 			dataType: 'json',
 			data: tokenData
 		}).done(function (response) {
-			if (!response.results_hidden) {
+			if (response.results_hidden) {
+				hideResults();
+			} else {
 				updateResults(response.results);
 				updateBreakdowns(response.breakdowns);
 				updateVoters(response.voters);
 			}
-			if (!response.can_vote) {
+			canVote = Boolean(response.can_vote);
+			if (!canVote) {
 				$pages.find(':input').prop('disabled', true);
 				$container.find('.ap-poll-submit').hide();
 				$native.find('.poll_view_results').hide();
@@ -321,12 +337,15 @@
 			$pages.find('select').val('0');
 			$pages.find('.ap-rank-badge').empty();
 			$container.find('.ap-extra-page').data('rank-order', []);
-			if (!response.results_hidden) {
+			if (response.results_hidden) {
+				hideResults();
+			} else {
 				updateResults(response.results);
 				updateBreakdowns(response.breakdowns);
 				updateVoters(response.voters);
 			}
-			$pages.find(':input').prop('disabled', false);
+			canVote = Boolean(response.can_vote);
+			$pages.find(':input').prop('disabled', !canVote);
 			if (String($container.data('no-vote')) === '1') { $native.find('.poll_view_results').show(); }
 			showPage(pageIndex);
 			showMessage(response.message, false);

@@ -205,23 +205,25 @@ $(document).ready(function () {
 		});
 	});
 
-	// replace the ajax callback for poll votes if votes are hidden
-	if ($.wolfsblvt.advancedpoll_json_data.wolfsblvt_poll_votes_hide_topic) {
-		var visibleResultsCallback = phpbb.ajaxCallbacks['vote_poll'];
-		phpbb.addAjaxCallback('vote_poll', function (res) {
-			if (res.results_hidden) {
-				$.wolfsblvt.override_callback_advancedpolls_vote_poll_hidden.call(this, res);
-			} else {
-				visibleResultsCallback.call(this, res);
-			}
-		});
-	}
+	// Refresh the server-rendered poll when a ballot changes result visibility.
+	var visibleResultsCallback = phpbb.ajaxCallbacks['vote_poll'];
+	phpbb.addAjaxCallback('vote_poll', function (res) {
+		if (res.success && Boolean(res.results_hidden) !== Boolean($.wolfsblvt.advancedpoll_json_data.wolfsblvt_poll_votes_hide_topic)) {
+			window.location.reload();
+			return;
+		}
+		if (res.results_hidden) {
+			$.wolfsblvt.override_callback_advancedpolls_vote_poll_hidden.call(this, res);
+		} else {
+			visibleResultsCallback.call(this, res);
+		}
+	});
 
 	// extend the ajax callback for poll votes if voters should be shown
 	if ($.wolfsblvt.advancedpoll_json_data.wolfsblvt_poll_voters_show_topic && !$.wolfsblvt.advancedpoll_json_data.wolfsblvt_poll_votes_hide_topic) {
 		var old_function = phpbb.ajaxCallbacks['vote_poll'];
 		//phpbb.addAjaxCallback('vote_poll', function (res) { old_function(res); $.wolfsblvt.extend_callback_advancedpolls_vote_poll_show_voters(res); });
-		phpbb.addAjaxCallback('vote_poll', function (res) { old_function.call(this, res); $.wolfsblvt.extend_callback_advancedpolls_vote_poll_show_voters(res); });
+		phpbb.addAjaxCallback('vote_poll', function (res) { old_function.call(this, res); if (!res.results_hidden) { $.wolfsblvt.extend_callback_advancedpolls_vote_poll_show_voters(res); } });
 	}
 
 	if ($.wolfsblvt.advancedpoll_json_data.wolfsblvt_poll_scoring) {

@@ -2,6 +2,17 @@
 
 All notable changes to Advanced Polls are documented here.
 
+## 1.8.0 - 2026-12-21
+
+- Allow additional questions to specify a lower selection limit, including shorter ranked ballots that use the first configured point values.
+- Make completed-vote result visibility consistent across vote modes, scoring, rankings, multi-question ballots and the poll directory.
+- Refresh result visibility when a voter changes a completed ballot.
+- Keep primary and additional question controls independent when their option IDs coincide.
+- Preserve the voter lists for every option in additional questions when the poll is reopened.
+- Allow readers to navigate required questions after voting has finished or the poll has closed.
+- Add browser regression coverage for these behaviours in the Docker lab.
+- Clarify ACP configuration and poll-ended notification types.
+
 ## 1.7.9 - 2026-11-15
 
 - Fixed the "Limit votes" option only hiding the voting form: a member who had not posted in the topic could still vote in a single-question poll by sending the vote request directly. The vote is now refused before phpBB stores it.

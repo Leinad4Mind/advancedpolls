@@ -16,6 +16,7 @@ namespace wolfsblvt\advancedpolls\notification;
 * Notifies voters of a hidden poll once its results become visible
 *
 * @package notifications
+* @property-read int $item_id
 */
 class pollended extends \phpbb\notification\type\base
 {
@@ -165,7 +166,7 @@ class pollended extends \phpbb\notification\type\base
 	* @param array $data The data for the poll
 	* @param array $pre_create_data Data from pre_create_insert_array()
 	*
-	* @return array Array of data ready to be inserted into the database
+	* @return void
 	*/
 	public function create_insert_array($data, $pre_create_data = array())
 	{

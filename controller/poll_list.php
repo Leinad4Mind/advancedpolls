@@ -14,6 +14,8 @@ use wolfsblvt\advancedpolls\core\poll_options;
 use wolfsblvt\advancedpolls\core\poll_integrity;
 use wolfsblvt\advancedpolls\core\poll_list_order;
 use wolfsblvt\advancedpolls\core\poll_status_manager;
+use wolfsblvt\advancedpolls\core\multi_question_manager;
+use wolfsblvt\advancedpolls\core\multi_question_vote;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
 /**
@@ -30,10 +32,11 @@ class poll_list
 	protected $template;
 	protected $user;
 	protected $poll_status_manager;
+	protected $multi_question_manager;
 	protected $root_path;
 	protected $php_ext;
 
-	public function __construct(\phpbb\db\driver\driver_interface $db, \phpbb\auth\auth $auth, \phpbb\config\config $config, \phpbb\controller\helper $controller_helper, \phpbb\pagination $pagination, \phpbb\request\request_interface $request, \phpbb\template\template $template, \phpbb\user $user, poll_status_manager $poll_status_manager, $root_path, $php_ext)
+	public function __construct(\phpbb\db\driver\driver_interface $db, \phpbb\auth\auth $auth, \phpbb\config\config $config, \phpbb\controller\helper $controller_helper, \phpbb\pagination $pagination, \phpbb\request\request_interface $request, \phpbb\template\template $template, \phpbb\user $user, poll_status_manager $poll_status_manager, multi_question_manager $multi_question_manager, $root_path, $php_ext)
 	{
 		$this->db = $db;
 		$this->auth = $auth;
@@ -44,6 +47,7 @@ class poll_list
 		$this->template = $template;
 		$this->user = $user;
 		$this->poll_status_manager = $poll_status_manager;
+		$this->multi_question_manager = $multi_question_manager;
 		$this->root_path = $root_path;
 		$this->php_ext = $php_ext;
 	}
@@ -105,6 +109,7 @@ class poll_list
 				t.poll_title, t.poll_start, t.poll_length, t.poll_max_options,
 				t.wolfsblvt_poll_visibility, t.wolfsblvt_poll_type, t.wolfsblvt_poll_vote_mode,
 				t.wolfsblvt_poll_score_result, t.wolfsblvt_poll_max_value,
+				t.wolfsblvt_poll_min_value, t.wolfsblvt_poll_total_value,
 				f.forum_name, p.bbcode_uid, p.bbcode_bitfield
 			FROM ' . TOPICS_TABLE . ' t
 			INNER JOIN ' . FORUMS_TABLE . ' f ON f.forum_id = t.forum_id
@@ -257,7 +262,10 @@ class poll_list
 			return array();
 		}
 
-		$sql = 'SELECT topic_id, COUNT(*) AS vote_count
+		$sql = 'SELECT topic_id,
+				SUM(CASE WHEN poll_option_id > 0 THEN 1 ELSE 0 END) AS vote_count,
+				SUM(CASE WHEN poll_option_id > 0 THEN wolfsblvt_poll_option_value ELSE 0 END) AS score_total,
+				MAX(CASE WHEN poll_option_id = 0 THEN 1 ELSE 0 END) AS abstained
 			FROM ' . POLL_VOTES_TABLE . '
 			WHERE ' . $this->db->sql_in_set('topic_id', array_map('intval', $topic_ids)) . '
 				AND vote_user_id = ' . (int) $this->user->data['user_id'] . '
@@ -266,11 +274,42 @@ class poll_list
 		$participation = array();
 		while ($row = $this->db->sql_fetchrow($result))
 		{
-			$participation[(int) $row['topic_id']] = (int) $row['vote_count'];
+			$participation[(int) $row['topic_id']] = [
+				'vote_count' => (int) $row['vote_count'],
+				'score_total' => (int) $row['score_total'],
+				'abstained' => (bool) $row['abstained'],
+			];
 		}
 		$this->db->sql_freeresult($result);
 
 		return $participation;
+	}
+
+	protected function has_remaining_question_votes(int $topic_id, array $topic): bool
+	{
+		$questions = $this->multi_question_manager->load($topic_id);
+		if (!$questions)
+		{
+			return false;
+		}
+		$definitions = [];
+		foreach ($questions as $question)
+		{
+			$definitions[] = [
+				'id' => (string) $question['id'],
+				'max_options' => (int) ($question['max_options'] ?? 0),
+				'option_ids' => array_map('intval', array_column($question['options'], 'id')),
+			];
+		}
+		$current = $this->multi_question_manager->load_votes($topic_id, (int) $this->user->data['user_id']);
+		$rules = [
+			'type' => (int) $topic['wolfsblvt_poll_type'],
+			'max_options' => (int) $topic['poll_max_options'],
+			'min_value' => (int) $topic['wolfsblvt_poll_min_value'],
+			'max_value' => (int) $topic['wolfsblvt_poll_max_value'],
+			'total_value' => (int) $topic['wolfsblvt_poll_total_value'],
+		];
+		return multi_question_vote::can_add_votes($definitions, $current, $rules);
 	}
 
 	/**
@@ -288,11 +327,15 @@ class poll_list
 		foreach ($topics as $topic_id => $topic)
 		{
 			$ended = !empty($topic['poll_length']) && (int) $topic['poll_start'] + (int) $topic['poll_length'] <= $now;
-			$vote_count = isset($participation[$topic_id]) ? (int) $participation[$topic_id] : 0;
-			$has_voted = $vote_count > 0;
-			$incremental = (int) $topic['wolfsblvt_poll_vote_mode'] === poll_options::VOTE_MODE_INCREMENTAL;
-			$required_votes = max(1, (int) $topic['poll_max_options']);
-			$vote_completed = $has_voted && (!$incremental || $vote_count >= $required_votes);
+			$vote_count = (int) ($participation[$topic_id]['vote_count'] ?? 0);
+			$score_total = (int) ($participation[$topic_id]['score_total'] ?? 0);
+			$abstained = !empty($participation[$topic_id]['abstained']);
+			$has_voted = $vote_count > 0 || $abstained;
+			$vote_completed = $abstained || poll_options::votes_are_complete($topic, $vote_count, $score_total);
+			if ((int) $topic['wolfsblvt_poll_visibility'] === poll_options::VISIBILITY_VOTE_COMPLETED && $vote_completed && !$abstained && !$ended && empty($manageable[$topic_id]))
+			{
+				$vote_completed = !$this->has_remaining_question_votes((int) $topic_id, $topic);
+			}
 			if (!poll_options::results_are_hidden(
 				(int) $topic['wolfsblvt_poll_visibility'],
 				$ended,

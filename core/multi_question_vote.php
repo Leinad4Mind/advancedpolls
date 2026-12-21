@@ -15,6 +15,13 @@ namespace wolfsblvt\advancedpolls\core;
  */
 final class multi_question_vote
 {
+	/** The additional question may use fewer choices than the shared poll limit. */
+	public static function max_options(array $question, int $global_max_options): int
+	{
+		$limit = (int) ($question['max_options'] ?? 0);
+		return $limit > 0 ? min($limit, $global_max_options) : $global_max_options;
+	}
+
 	/**
 	 * Whether an incremental ballot still has room for at least one new vote.
 	 * Limits are evaluated independently for each question.
@@ -27,9 +34,9 @@ final class multi_question_vote
 	public static function can_add_votes(array $questions, array $current, array $rules)
 	{
 		$type = (int) $rules['type'];
-		$max_options = (int) $rules['max_options'];
 		foreach ($questions as $question)
 		{
+			$max_options = self::max_options($question, (int) $rules['max_options']);
 			$question_id = (string) $question['id'];
 			$votes = isset($current[$question_id]) && is_array($current[$question_id]) ? $current[$question_id] : array();
 			$option_count = count($question['option_ids']);
@@ -107,6 +114,7 @@ final class multi_question_vote
 
 		foreach ($questions as $question)
 		{
+			$max_options = self::max_options($question, (int) $rules['max_options']);
 			$question_id = (string) $question['id'];
 			$submitted = isset($answers[$question_id]) && is_array($answers[$question_id])
 				? $answers[$question_id]
@@ -145,7 +153,7 @@ final class multi_question_vote
 			$valid_ids = array_map('intval', $question['option_ids']);
 			if ($type === poll_options::TYPE_RANKING)
 			{
-				$error = ranked_vote::validate_vote($votes, $valid_ids, $rules['rank_points'], $rules['max_options']);
+				$error = ranked_vote::validate_vote($votes, $valid_ids, array_slice($rules['rank_points'], 0, $max_options), $max_options);
 			}
 			else if ($type === poll_options::TYPE_SCORING)
 			{
@@ -158,14 +166,14 @@ final class multi_question_vote
 					isset($current[$question_id]) ? $current[$question_id] : array(),
 					$rules['min_value']
 				);
-				if (!$error && count($votes) > (int) $rules['max_options'])
+				if (!$error && count($votes) > $max_options)
 				{
 					$error = 'TOO_MANY_VOTE_OPTIONS';
 				}
 			}
 			else
 			{
-				$error = self::validate_choice($votes, $valid_ids, $rules['max_options']);
+				$error = self::validate_choice($votes, $valid_ids, $max_options);
 				if (!$error && $vote_mode === poll_options::VOTE_MODE_INCREMENTAL)
 				{
 					foreach (isset($current[$question_id]) ? $current[$question_id] : array() as $option_id => $value)

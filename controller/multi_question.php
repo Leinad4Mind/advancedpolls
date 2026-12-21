@@ -168,7 +168,7 @@ class multi_question
 			(int) $topic['wolfsblvt_poll_visibility'],
 			!empty($topic['poll_length']) && (int) $topic['poll_start'] + (int) $topic['poll_length'] <= time(),
 			$abstain || $this->has_answers($validated['answers']),
-			$abstain || $this->required_complete($questions, $validated['answers'])
+			$abstain || !multi_question_vote::can_add_votes($questions, $validated['answers'], $rules)
 		);
 
 		$can_vote = false;
@@ -316,6 +316,7 @@ class multi_question
 			$questions[] = array(
 				'id' => (string) $question['id'],
 				'required' => $question['required'],
+				'max_options' => (int) ($question['max_options'] ?? 0),
 				'option_ids' => array_keys($totals),
 				'totals' => $totals,
 			);
@@ -680,18 +681,6 @@ class multi_question
 			}
 		}
 		return false;
-	}
-
-	protected function required_complete(array $questions, array $answers)
-	{
-		foreach ($questions as $question)
-		{
-			if (!empty($question['required']) && empty($answers[(string) $question['id']]))
-			{
-				return false;
-			}
-		}
-		return true;
 	}
 
 	protected function error($key, $status)

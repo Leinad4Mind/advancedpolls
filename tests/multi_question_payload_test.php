@@ -39,6 +39,7 @@ class multi_question_payload_test extends TestCase
 		$this->assertSame(2, $result['questions'][0]['order']);
 		$this->assertSame('Second question', $result['questions'][0]['text']);
 		$this->assertTrue($result['questions'][0]['required']);
+		$this->assertSame(0, $result['questions'][0]['max_options']);
 		$this->assertSame(array('id' => 20, 'text' => 'Alpha'), $result['questions'][0]['options'][0]);
 		$this->assertArrayNotHasKey('type', $result['questions'][0]);
 		$this->assertArrayNotHasKey('max_value', $result['questions'][0]);
@@ -51,6 +52,18 @@ class multi_question_payload_test extends TestCase
 			'options' => array('One', 'Two'),
 		)));
 		$this->assertSame('AP_MULTI_CONTENT_INVALID', multi_question_payload::decode($json, 3)['error']);
+	}
+
+	public function test_additional_question_can_use_a_lower_limit()
+	{
+		$question = ['text' => 'Signature', 'options' => ['One', 'Two'], 'max_options' => 2];
+		$result = multi_question_payload::decode(json_encode([$question]), 3);
+		$this->assertFalse($result['error']);
+		$this->assertSame(2, $result['questions'][0]['max_options']);
+		$question['max_options'] = 4;
+		$this->assertSame('AP_MULTI_CONTENT_INVALID', multi_question_payload::decode(json_encode([$question]), 3)['error']);
+		$question['max_options'] = -1;
+		$this->assertSame('AP_MULTI_CONTENT_INVALID', multi_question_payload::decode(json_encode([$question]), 3)['error']);
 	}
 
 	public function test_invalid_json_and_question_limit_are_rejected()

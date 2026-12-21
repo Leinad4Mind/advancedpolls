@@ -256,7 +256,8 @@ class poll_option_appender
 			$submitted = $questions[$index];
 			if ((int) $submitted['id'] !== (int) $stored['id']
 				|| (string) $submitted['text'] !== (string) $stored['text']
-				|| (bool) $submitted['required'] !== (bool) $stored['required'])
+				|| (bool) $submitted['required'] !== (bool) $stored['required']
+				|| (int) ($submitted['max_options'] ?? 0) !== (int) ($stored['max_options'] ?? 0))
 			{
 				$result['error'] = 'AP_APPEND_STRUCTURE_CHANGED';
 				return $result;

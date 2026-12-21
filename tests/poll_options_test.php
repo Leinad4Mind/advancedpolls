@@ -41,6 +41,22 @@ class poll_options_test extends TestCase
 		$this->assertFalse(poll_options::results_are_hidden(poll_options::VISIBILITY_VOTE_COMPLETED, false, true, true));
 	}
 
+	public function test_scoring_ballot_completes_when_points_or_capacity_are_exhausted()
+	{
+		$poll = [
+			'wolfsblvt_poll_type' => poll_options::TYPE_SCORING,
+			'poll_max_options' => 2,
+			'wolfsblvt_poll_min_value' => 2,
+			'wolfsblvt_poll_max_value' => 5,
+			'wolfsblvt_poll_total_value' => 7,
+		];
+		$this->assertFalse(poll_options::votes_are_complete($poll, 1, 5));
+		$this->assertFalse(poll_options::votes_are_complete($poll, 2, 6));
+		$this->assertTrue(poll_options::votes_are_complete($poll, 2, 7));
+		$poll['wolfsblvt_poll_total_value'] = 12;
+		$this->assertTrue(poll_options::votes_are_complete($poll, 2, 10));
+	}
+
 	public function test_private_results_are_released_at_end_or_to_moderator()
 	{
 		$this->assertTrue(poll_options::results_are_hidden(poll_options::VISIBILITY_PRIVATE, false, true, true));

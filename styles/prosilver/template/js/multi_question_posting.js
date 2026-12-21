@@ -48,6 +48,7 @@
 				id: parseInt($card.attr('data-question-id'), 10) || 0,
 				text: $.trim($card.find('.ap-question-text').val()),
 				required: $card.find('.ap-question-required').prop('checked'),
+				max_options: parseInt($card.find('.ap-question-max-options').val(), 10) || 0,
 				options: options
 			});
 		});
@@ -68,6 +69,7 @@
 			html += '<legend>' + escapeHtml($editor.data('question-label')) + ' ' + (index + 2) + '</legend>';
 			html += '<input type="text" class="inputbox form-control ap-question-text" maxlength="255" value="' + escapeHtml(question.text || '') + '" />';
 			html += '<label>' + escapeHtml($editor.data('options-label')) + '<textarea class="inputbox form-control ap-question-options" rows="5">' + escapeHtml(texts.join('\n')) + '</textarea></label>';
+			html += '<label>' + escapeHtml($editor.data('limit-label')) + ' <input type="number" min="1" max="100" class="inputbox form-control ap-question-max-options" value="' + (parseInt(question.max_options, 10) || '') + '" /></label> ';
 			html += '<label><input type="checkbox" class="ap-question-required"' + (question.required ? ' checked="checked"' : '') + ' /> ' + escapeHtml($editor.data('required-label')) + '</label> ';
 			html += '<button type="button" class="button2 btn btn-default ap-remove-question">' + escapeHtml($editor.data('remove-label')) + '</button></fieldset>';
 		});
@@ -78,7 +80,7 @@
 	$editor.on('click', '.ap-add-question', function () {
 		collect();
 		if (questions.length >= (parseInt($editor.data('max-questions'), 10) || 20)) { return; }
-		questions.push({id: 0, text: '', required: false, options: [{id: 0, text: ''}, {id: 0, text: ''}]});
+		questions.push({id: 0, text: '', required: false, max_options: 0, options: [{id: 0, text: ''}, {id: 0, text: ''}]});
 		render();
 	});
 	$editor.on('click', '.ap-remove-question', function () {

@@ -92,6 +92,14 @@ class poll_option_appender_test extends TestCase
 		$this->assertSame('AP_APPEND_NONE', $result['error']);
 	}
 
+	public function test_append_rejects_a_changed_question_limit()
+	{
+		$appender = $this->create_appender();
+		$questions = $this->submitted_questions();
+		$questions[0]['max_options'] = 1;
+		$this->assertSame('AP_APPEND_STRUCTURE_CHANGED', $appender->validate(42, $this->submitted_poll(), $questions, poll_options::VOTE_MODE_CHANGE)['error']);
+	}
+
 	public function test_commit_inserts_zero_total_options_then_one_revision_notification_and_log()
 	{
 		$db = $this->createMock(\phpbb\db\driver\driver_interface::class);

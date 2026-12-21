@@ -489,7 +489,7 @@ class advancedpolls_module
 	{
 		$this->new_config = $this->config;
 		$cfg_array = ($this->request->is_set('config')) ? $this->request->variable('config', ['' => '']) : $this->new_config;
-		$error = isset($error) ? $error : [];
+		$error = [];
 		$order_key = 'wolfsblvt.advancedpolls.poll_list_order';
 		if (isset($cfg_array[$order_key]))
 		{
@@ -550,7 +550,7 @@ class advancedpolls_module
 	{
 		$this->new_config = $this->config;
 		$cfg_array = ($this->request->is_set('config')) ? $this->request->variable('config', ['' => '']) : $this->new_config;
-		$error = isset($error) ? $error : [];
+		$error = [];
 		$order_key = 'wolfsblvt.advancedpolls.poll_list_order';
 		if (isset($cfg_array[$order_key]))
 		{

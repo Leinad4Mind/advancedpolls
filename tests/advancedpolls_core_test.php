@@ -561,6 +561,23 @@ class advancedpolls_core_test extends TestCase
 		$this->assertArrayNotHasKey('results_hidden', $data);
 	}
 
+	public function test_completed_visibility_is_independent_of_vote_changes()
+	{
+		$core = $this->create_core([], [], true);
+		foreach ([poll_options::VOTE_MODE_NO_CHANGE, poll_options::VOTE_MODE_INCREMENTAL, poll_options::VOTE_MODE_CHANGE] as $mode)
+		{
+			$topic = $this->topic_data(poll_options::VISIBILITY_VOTE_COMPLETED, $mode);
+			$data = ['user_votes' => [4], 'vote_counts' => [4 => 7, 5 => 3], 'total_votes' => 10];
+			$core->do_poll_ajax_modifications($topic, $data);
+			$this->assertTrue($data['results_hidden']);
+			$this->assertSame(0, $data['total_votes']);
+			$data = ['user_votes' => [4, 5], 'vote_counts' => [4 => 7, 5 => 3], 'total_votes' => 10];
+			$core->do_poll_ajax_modifications($topic, $data);
+			$this->assertArrayNotHasKey('results_hidden', $data);
+			$this->assertSame(10, $data['total_votes']);
+		}
+	}
+
 	public function test_ended_private_poll_releases_ajax_results()
 	{
 		$core = $this->create_core();

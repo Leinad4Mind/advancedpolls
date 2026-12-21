@@ -70,6 +70,42 @@ class multi_question_vote_test extends TestCase
 		$this->assertSame('AP_RANK_SELECTION_INCOMPLETE', $result['error']);
 	}
 
+	public function test_ranked_questions_use_their_own_limits_and_point_prefixes()
+	{
+		$questions = $this->questions;
+		$questions[1]['option_ids'] = [10, 11];
+		$questions[1]['max_options'] = 2;
+		$questions[] = ['id' => '8', 'required' => false, 'option_ids' => [20, 21, 22, 23], 'max_options' => 3];
+		$rules = $this->rules(poll_options::TYPE_RANKING);
+		$rules['max_options'] = 3;
+		$rules['rank_points'] = [3, 2, 1];
+		$answers = ['primary' => [1 => 3, 2 => 2, 3 => 1], '7' => [10 => 3, 11 => 2], '8' => [20 => 3, 21 => 2, 22 => 1]];
+		$this->assertFalse(multi_question_vote::validate($questions, $answers, $rules)['error']);
+		$this->assertFalse(multi_question_vote::can_add_votes($questions, $answers, $rules));
+		$answers['7'] = [10 => 3];
+		$this->assertSame('AP_RANK_SELECTION_INCOMPLETE', multi_question_vote::validate($questions, $answers, $rules)['error']);
+		$answers['7'] = [10 => 3, 11 => 1];
+		$this->assertSame('FORM_INVALID', multi_question_vote::validate($questions, $answers, $rules)['error']);
+	}
+
+	public function test_choice_and_scoring_questions_respect_their_lower_limit()
+	{
+		$questions = $this->questions;
+		$questions[1]['max_options'] = 1;
+		$answers = ['primary' => [1 => 1, 2 => 1], '7' => [10 => 1, 11 => 1]];
+		$rules = $this->rules(poll_options::TYPE_CHOICE);
+		$this->assertSame('TOO_MANY_VOTE_OPTIONS', multi_question_vote::validate($questions, $answers, $rules)['error']);
+		$answers['7'] = [10 => 1];
+		$this->assertFalse(multi_question_vote::validate($questions, $answers, $rules)['error']);
+		$this->assertFalse(multi_question_vote::can_add_votes($questions, $answers, $rules));
+		$rules = $this->rules(poll_options::TYPE_SCORING);
+		$answers = ['primary' => [1 => 3, 2 => 2], '7' => [10 => 3, 11 => 1]];
+		$this->assertSame('TOO_MANY_VOTE_OPTIONS', multi_question_vote::validate($questions, $answers, $rules)['error']);
+		$answers['7'] = [10 => 3];
+		$this->assertFalse(multi_question_vote::validate($questions, $answers, $rules)['error']);
+		$this->assertFalse(multi_question_vote::can_add_votes($questions, $answers, $rules));
+	}
+
 	public function test_completed_no_change_ballot_cannot_be_repeated_even_if_empty()
 	{
 		$questions = array(

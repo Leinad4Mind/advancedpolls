@@ -23,7 +23,7 @@ final class multi_question_payload
 	 * Decode and normalise posting JSON.
 	 *
 	 * @param string $json Submitted JSON
-	 * @param int    $minimum_options Minimum options required by global rules
+	 * @param int    $minimum_options Global selection limit
 	 * @return array{questions:array,error:string|false}
 	 */
 	public static function decode($json, $minimum_options = 2)
@@ -90,7 +90,8 @@ final class multi_question_payload
 
 		if (!array_key_exists('text', $question) || !is_string($question['text'])
 			|| (array_key_exists('id', $question) && (!is_int($question['id']) || $question['id'] < 0))
-			|| (array_key_exists('required', $question) && !is_bool($question['required'])))
+			|| (array_key_exists('required', $question) && !is_bool($question['required']))
+			|| (array_key_exists('max_options', $question) && !is_int($question['max_options'])))
 		{
 			return array('question' => array(), 'error' => 'AP_MULTI_INVALID');
 		}
@@ -133,7 +134,12 @@ final class multi_question_payload
 			}
 		}
 
-		$minimum_options = max(2, (int) $minimum_options);
+		$max_options = (int) ($question['max_options'] ?? 0);
+		if ($max_options < 0 || $max_options > max(1, (int) $minimum_options))
+		{
+			return array('question' => array(), 'error' => 'AP_MULTI_CONTENT_INVALID');
+		}
+		$minimum_options = max(2, $max_options ?: (int) $minimum_options);
 		if ($text === '' || mb_strlen($text, 'UTF-8') > 255 || count($options) < $minimum_options || count($options) > self::MAX_OPTIONS)
 		{
 			return array('question' => array(), 'error' => 'AP_MULTI_CONTENT_INVALID');
@@ -145,6 +151,7 @@ final class multi_question_payload
 				'order' => $index + 2,
 				'text' => mb_substr($text, 0, 255, 'UTF-8'),
 				'required' => !empty($question['required']),
+				'max_options' => $max_options,
 				'options' => $options,
 			),
 			'error' => false,

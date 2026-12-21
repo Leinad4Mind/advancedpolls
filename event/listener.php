@@ -311,7 +311,7 @@ class listener implements EventSubscriberInterface
 	 */
 	protected function decode_multi_questions(array $poll)
 	{
-		$minimum_options = isset($poll['poll_max_options']) ? max(2, (int) $poll['poll_max_options']) : 2;
+		$minimum_options = isset($poll['poll_max_options']) ? max(1, (int) $poll['poll_max_options']) : 1;
 		return \wolfsblvt\advancedpolls\core\multi_question_payload::decode(
 			$this->request->raw_variable('ap_multi_questions', '', \phpbb\request\request_interface::POST),
 			$minimum_options
@@ -401,7 +401,9 @@ class listener implements EventSubscriberInterface
 					}
 					$ended = !empty($topic_data['poll_length']) && (int) $topic_data['poll_start'] + (int) $topic_data['poll_length'] <= time();
 					$visibility = isset($topic_data['wolfsblvt_poll_visibility']) ? (int) $topic_data['wolfsblvt_poll_visibility'] : \wolfsblvt\advancedpolls\core\poll_options::VISIBILITY_DEFAULT;
-					$s_display_results = !\wolfsblvt\advancedpolls\core\poll_options::results_are_hidden($visibility, $ended, true, true);
+					$abstained = in_array(0, array_map('intval', $cur_voted_id), true);
+					$all_votes_used = $abstained || !$this->ballot_has_capacity($topic_data, $poll_info, $multi_questions, $guest_hash);
+					$s_display_results = !\wolfsblvt\advancedpolls\core\poll_options::results_are_hidden($visibility, $ended, true, $all_votes_used);
 				}
 				if (!$s_can_vote && $this->can_continue_incremental_ballot($topic_data, $poll_info, $multi_questions, $guest_hash))
 				{
@@ -524,11 +526,14 @@ class listener implements EventSubscriberInterface
 
 		foreach ($questions as $question_index => $question)
 		{
+			$max_options = \wolfsblvt\advancedpolls\core\multi_question_vote::max_options($question, (int) $topic_data['poll_max_options']);
 			$this->template->assign_block_vars('ap_question', [
 				'ID'                => (int) $question['id'],
 				'NUMBER'            => $question_index + 2,
 				'TEXT'              => utf8_htmlspecialchars(censor_text($question['text'])),
 				'REQUIRED'          => $question['required'],
+				'MAX_OPTIONS'       => $max_options,
+				'RANK_EXPLAIN'      => $type === \wolfsblvt\advancedpolls\core\poll_options::TYPE_RANKING ? $this->user->lang('AP_RANK_SELECT_EXACTLY', $max_options) : '',
 				'S_CAN_VOTE'        => !empty($poll_template_data['S_CAN_VOTE']),
 				'S_DISPLAY_RESULTS' => !empty($poll_template_data['S_DISPLAY_RESULTS']),
 			]);
@@ -566,12 +571,12 @@ class listener implements EventSubscriberInterface
 				$breakdown = [];
 				$option_distribution = isset($distributions[$question['id']][$option['id']]) ? $distributions[$question['id']][$option['id']] : [];
 				ksort($option_distribution, SORT_NUMERIC);
-				foreach ($option_distribution as $score => $voters)
+				foreach ($option_distribution as $score => $voter_count)
 				{
 					$position = array_search((int) $score, $rank_points, true);
 					$breakdown[] = $type === \wolfsblvt\advancedpolls\core\poll_options::TYPE_RANKING && $position !== false
-						? $this->user->lang('AP_RANK_DISTRIBUTION_ENTRY', (int) $voters, $position + 1)
-						: $this->user->lang('AP_SCORE_DISTRIBUTION_ENTRY', (int) $voters, (int) $score);
+						? $this->user->lang('AP_RANK_DISTRIBUTION_ENTRY', (int) $voter_count, $position + 1)
+						: $this->user->lang('AP_SCORE_DISTRIBUTION_ENTRY', (int) $voter_count, (int) $score);
 				}
 				$rating_count = array_sum($option_distribution);
 				$average = \wolfsblvt\advancedpolls\core\poll_options::score_average((int) $option['total'], $rating_count);
@@ -646,6 +651,11 @@ class listener implements EventSubscriberInterface
 			return false;
 		}
 
+		return $this->ballot_has_capacity($topic_data, $poll_info, $questions, $guest_hash);
+	}
+
+	protected function ballot_has_capacity(array $topic_data, array $poll_info, array $questions, $guest_hash): bool
+	{
 		$definitions = [[
 			'id'         => 'primary',
 			'option_ids' => array_map('intval', array_column($poll_info, 'poll_option_id')),
@@ -654,6 +664,7 @@ class listener implements EventSubscriberInterface
 		{
 			$definitions[] = [
 				'id'         => (string) $question['id'],
+				'max_options' => (int) ($question['max_options'] ?? 0),
 				'option_ids' => array_map('intval', array_column($question['options'], 'id')),
 			];
 		}

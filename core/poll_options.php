@@ -104,6 +104,30 @@ final class poll_options
 	}
 
 	/**
+	 * Whether the ballot has used its available choices or points.
+	 * This is independent of permission to change or extend a submitted vote.
+	 */
+	public static function votes_are_complete(array $poll, int $vote_count, int $score_total): bool
+	{
+		$max_options = max(1, (int) $poll['poll_max_options']);
+		if ((int) ($poll['wolfsblvt_poll_type'] ?? self::TYPE_CHOICE) !== self::TYPE_SCORING)
+		{
+			return $vote_count >= $max_options;
+		}
+
+		$remaining = (int) $poll['wolfsblvt_poll_total_value'] - $score_total;
+		if ($remaining <= 0)
+		{
+			return $vote_count > 0;
+		}
+		if ($score_total < $vote_count * (int) $poll['wolfsblvt_poll_max_value'])
+		{
+			return false;
+		}
+		return $vote_count > 0 && ($vote_count >= $max_options || $remaining < (int) ($poll['wolfsblvt_poll_min_value'] ?? 1));
+	}
+
+	/**
 	 * Decide whether results must be hidden for the current viewer.
 	 *
 	 * @param int  $visibility Visibility mode
