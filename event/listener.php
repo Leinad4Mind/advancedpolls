@@ -483,8 +483,9 @@ class listener implements EventSubscriberInterface
 			$guest_hash
 		);
 		$distributions = $this->multi_question_manager->load_distributions(array_column($questions, 'id'));
+		$show_results = !empty($poll_template_data['S_DISPLAY_RESULTS']);
 		$show_voters = !empty($topic_data['wolfsblvt_poll_voters_show'])
-			&& !empty($poll_template_data['S_DISPLAY_RESULTS'])
+			&& $show_results
 			&& $this->auth->acl_get('f_seevoters', (int) $topic_data['forum_id']);
 		$voters = $show_voters ? $this->multi_question_manager->load_voters(array_column($questions, 'id')) : [];
 		$type = isset($topic_data['wolfsblvt_poll_type']) ? (int) $topic_data['wolfsblvt_poll_type'] : \wolfsblvt\advancedpolls\core\poll_options::TYPE_CHOICE;
@@ -524,20 +525,33 @@ class listener implements EventSubscriberInterface
 		$poll_template_data['AP_PRIMARY_REQUIRED'] = !empty($topic_data['wolfsblvt_poll_required']);
 		$poll_template_data['AP_MULTI_NO_VOTE'] = !empty($this->config['wolfsblvt.advancedpolls.activate_no_vote']);
 
+		// Additional question text is stored in its original form so existing ballots
+		// can be edited without changing option identities or losing their votes.
+		$allow_bbcode = false;
+		$allow_images = false;
+		if (!empty($this->config['allow_bbcode']) && $this->multi_question_manager->is_post_bbcode_enabled((int) $topic_data['topic_first_post_id']))
+		{
+			$permissions = $this->auth->acl_raw_data_single_user((int) $topic_data['topic_poster']);
+			$forum_permissions = $permissions[(int) $topic_data['forum_id']] ?? [];
+			$allow_bbcode = (int) ($forum_permissions[$this->auth->acl_options['id']['f_bbcode']] ?? ACL_NEVER) === ACL_YES;
+			$allow_images = $allow_bbcode && (int) ($forum_permissions[$this->auth->acl_options['id']['f_img']] ?? ACL_NEVER) === ACL_YES;
+		}
+
 		foreach ($questions as $question_index => $question)
 		{
 			$max_options = \wolfsblvt\advancedpolls\core\multi_question_vote::max_options($question, (int) $topic_data['poll_max_options']);
 			$this->template->assign_block_vars('ap_question', [
 				'ID'                => (int) $question['id'],
 				'NUMBER'            => $question_index + 2,
-				'TEXT'              => utf8_htmlspecialchars(censor_text($question['text'])),
+				'TEXT'              => $this->format_question_text($question['text'], $allow_bbcode, $allow_images),
 				'REQUIRED'          => $question['required'],
 				'MAX_OPTIONS'       => $max_options,
 				'RANK_EXPLAIN'      => $type === \wolfsblvt\advancedpolls\core\poll_options::TYPE_RANKING ? $this->user->lang('AP_RANK_SELECT_EXACTLY', $max_options) : '',
 				'S_CAN_VOTE'        => !empty($poll_template_data['S_CAN_VOTE']),
-				'S_DISPLAY_RESULTS' => !empty($poll_template_data['S_DISPLAY_RESULTS']),
+				'S_DISPLAY_RESULTS' => $show_results,
 			]);
 			$total = array_sum(array_column($question['options'], 'total'));
+			$maximum = max(array_merge([0], array_column($question['options'], 'total')));
 			foreach ($question['options'] as $option)
 			{
 				$value = isset($current[$question['id']][$option['id']]) ? (int) $current[$question['id']][$option['id']] : 0;
@@ -586,12 +600,14 @@ class listener implements EventSubscriberInterface
 				$bar_percent = $average_mode && (int) $topic_data['wolfsblvt_poll_max_value'] > 0
 					? min(100, max(0, (int) round(100 * $average / (int) $topic_data['wolfsblvt_poll_max_value'])))
 					: ($total ? round(100 * (int) $option['total'] / $total) : 0);
+				$relative_percent = $average_mode ? $bar_percent : ($maximum ? round(100 * (int) $option['total'] / $maximum) : 0);
 				$display_total = $average_mode ? $formatted_average : (int) $option['total'];
 				$this->template->assign_block_vars('ap_question.option', [
 					'ID'            => (int) $option['id'],
-					'TEXT'          => utf8_htmlspecialchars(censor_text($option['text'])),
-					'TOTAL'         => $display_total,
-					'PERCENT'       => $bar_percent,
+					'TEXT'          => $this->format_question_text($option['text'], $allow_bbcode, $allow_images),
+					'TOTAL'         => $show_results ? $display_total : 0,
+					'PERCENT'       => $show_results ? $bar_percent : 0,
+					'PERCENT_REL'   => $show_results ? $relative_percent : 0,
 					'SHOW_PERCENT'  => !$average_mode || $show_percent,
 					'VALUE'         => $value,
 					'SELECTED'      => $value > 0,
@@ -601,11 +617,28 @@ class listener implements EventSubscriberInterface
 						? $this->user->lang('AP_SCORE_AVERAGE', $formatted_average, (int) $topic_data['wolfsblvt_poll_max_value'])
 						: $this->user->lang($type === \wolfsblvt\advancedpolls\core\poll_options::TYPE_RANKING ? 'AP_RANK_TOTAL' : 'AP_SCORE_TOTAL', (int) $option['total']),
 					'BREAKDOWN_LABEL' => $this->user->lang[$type === \wolfsblvt\advancedpolls\core\poll_options::TYPE_RANKING ? 'AP_RANK_BREAKDOWN' : 'AP_SCORE_BREAKDOWN'],
-					'BREAKDOWN'       => implode('<br />', $breakdown),
+					'BREAKDOWN'       => $show_results ? implode('<br />', $breakdown) : '',
 					'VOTERS'          => implode($this->user->lang['COMMA_SEPARATOR'], $voter_names),
 				]);
 			}
 		}
+	}
+
+	/**
+	 * Render original question text with phpBB's poll BBCode rules.
+	 */
+	protected function format_question_text(string $text, bool $allow_bbcode, bool $allow_images): string
+	{
+		if (!$allow_bbcode || strpos($text, '[') === false)
+		{
+			return utf8_htmlspecialchars(censor_text($text));
+		}
+
+		$text = utf8_htmlspecialchars($text);
+		$uid = $bitfield = '';
+		$flags = 0;
+		generate_text_for_storage($text, $uid, $bitfield, $flags, true, false, false, $allow_images, false, false, !empty($this->config['allow_post_links']), 'poll');
+		return generate_text_for_display($text, $uid, $bitfield, $flags, true);
 	}
 
 	/**

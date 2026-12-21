@@ -14,6 +14,9 @@
 		return;
 	}
 
+	// Keep the complete ballot ahead of any content inserted after the native poll.
+	$container.insertAfter($native);
+
 	var type = parseInt($container.data('type'), 10) || 0;
 	var maxOptions = parseInt($container.data('max-options'), 10) || 1;
 	var totalValue = parseInt($container.data('total-value'), 10) || 1;
@@ -151,6 +154,22 @@
 
 	function showMessage(message, error) {
 		$container.find('.ap-poll-message').text(message || '').toggleClass('error', !!error);
+		if (error && message) {
+			$.wolfsblvt.showPollAlert(message);
+		}
+	}
+
+	function updateSelectedOptions(answers) {
+		$pages.each(function () {
+			var $page = $(this);
+			var answer = answers[String($page.attr('data-question-id'))] || {};
+			$page.find('[data-poll-option-id]').each(function () {
+				var $option = $(this);
+				var selected = Boolean(answer[$option.attr('data-poll-option-id')]);
+				$option.toggleClass('voted', selected);
+				$option.find('.poll_option_percent .badge').toggleClass('badge-info', selected);
+			});
+		});
 	}
 
 	function collectBallot() {
@@ -165,19 +184,41 @@
 		$pages.find('[data-poll-option-id] .resultbar, .poll_option_percent, .poll_total_votes, .poll_voters_box, .poll_all_voters, .poll_abstainers_box, .ap-score-breakdown-widget').addClass('hidden');
 	}
 
+	function updateResultBar($option, percent, total, showPercent, relativePercent) {
+		var $bar = $option.find('.resultbar > div').first();
+		var $percentage = $option.find('.poll_option_percent').first();
+		var level = Math.max(1, Math.min(5, Math.floor(percent / 20) + 1));
+		$option.find('.resultbar').removeClass('hidden');
+		$bar.removeClass('pollbar1 pollbar2 pollbar3 pollbar4 pollbar5').addClass('pollbar' + level);
+		if ($bar.hasClass('progress-bar')) {
+			var colours = ['progress-bar-danger', 'progress-bar-warning', 'progress-bar-info', 'progress-bar-primary', 'progress-bar-success active'];
+			$bar.removeClass('progress-bar-danger progress-bar-warning progress-bar-info progress-bar-primary progress-bar-success active').addClass(colours[level - 1]);
+			$bar.css('width', percent + '%').attr('aria-valuenow', percent).text(showPercent ? percent + '%' : '');
+			var $badge = $percentage.removeClass('hidden').find('.badge').first();
+			if (!$badge.find('.ap-score-breakdown-widget').length) {
+				$badge.text(total);
+			}
+		} else {
+			$bar.css('width', relativePercent + '%').text(total);
+			$percentage.toggleClass('hidden', !showPercent).text(percent + '%');
+		}
+	}
+
 	function updateResults(results) {
 		$native.find('.poll_view_results').hide();
 		$.each(results || {}, function (questionId, totals) {
 			var $page = questionId === 'primary' ? $native : $container.find('[data-question-id="' + questionId + '"]');
 			var sum = 0;
-			$.each(totals, function (_, total) { sum += parseInt(total, 10) || 0; });
+			var maximum = 0;
+			$.each(totals, function (_, total) {
+				var value = parseInt(total, 10) || 0;
+				sum += value;
+				maximum = Math.max(maximum, value);
+			});
 			$.each(totals, function (optionId, total) {
 				var percent = sum ? Math.round(100 * total / sum) : 0;
 				var $option = $page.find('[data-poll-option-id="' + optionId + '"]');
-				$option.find('.resultbar').removeClass('hidden');
-				$option.find('.poll_option_percent').removeClass('hidden').text(percent + '%');
-				$option.find('.resultbar > div').css('width', percent + '%').text(total);
-				$option.find('.badge').text(total);
+				updateResultBar($option, percent, total, true, maximum ? Math.round(100 * total / maximum) : 0);
 			});
 			$page.find('.poll_total_votes').removeClass('hidden').find('.poll_total_vote_cnt').text(sum);
 		});
@@ -205,9 +246,7 @@
 					weightedTotal += parseInt(breakdown.weighted_total, 10) || 0;
 					ratingCount += parseInt(breakdown.rating_count, 10) || 0;
 					maximumScore = parseInt(breakdown.maximum_score, 10) || maximumScore;
-					$option.find('.resultbar > div').css('width', breakdown.bar_percent + '%').text(breakdown.average);
-					$option.find('.badge').text(breakdown.average);
-					$option.find('.poll_option_percent').toggleClass('hidden', !breakdown.show_percent).text(breakdown.bar_percent + '%');
+					updateResultBar($option, breakdown.bar_percent, breakdown.average, breakdown.show_percent, breakdown.bar_percent);
 				}
 			});
 			if (averageMode) {
@@ -249,13 +288,15 @@
 				tokenData[field.name] = field.value;
 			}
 		});
-		tokenData.answers = JSON.stringify(collectBallot());
+		var answers = collectBallot();
+		tokenData.answers = JSON.stringify(answers);
 		$.ajax({
 			url: $container.data('vote-url'),
 			method: 'POST',
 			dataType: 'json',
 			data: tokenData
 		}).done(function (response) {
+			updateSelectedOptions(answers);
 			showMessage(response.message, false);
 			if (response.results_hidden) {
 				hideResults();
@@ -337,6 +378,7 @@
 			$pages.find('select').val('0');
 			$pages.find('.ap-rank-badge').empty();
 			$container.find('.ap-extra-page').data('rank-order', []);
+			updateSelectedOptions({});
 			if (response.results_hidden) {
 				hideResults();
 			} else {

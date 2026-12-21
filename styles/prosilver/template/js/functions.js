@@ -13,6 +13,11 @@ $.wolfsblvt = $.extend({}, $.wolfsblvt, {
 	/// <field name="cookie_advancedsearchbox_name" type="string">The Cookie Name for advanced searchbox pin setting.</field>
 	advancedpoll_json_data: wolfsblvt_ap_json_data,
 
+	showPollAlert: function (message) {
+		var title = $('#phpbb_alert').attr('data-l-err');
+		phpbb.alert($('<span>').text(title).html(), $('<span>').text(message).html());
+	},
+
 	override_callback_advancedpolls_vote_poll_hidden: function (res) {
 		/// <summary>
 		///		Overrides the ajax callback function for poll votes

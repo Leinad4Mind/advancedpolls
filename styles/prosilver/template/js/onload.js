@@ -50,7 +50,7 @@ $(document).ready(function () {
 			if (choice.checked) {
 				if (ordered.length >= limit) {
 					choice.checked = false;
-					window.alert($.wolfsblvt.advancedpoll_json_data.l_rank_limit);
+					$.wolfsblvt.showPollAlert($.wolfsblvt.advancedpoll_json_data.l_rank_limit);
 					return;
 				}
 				ordered.push(choice);
@@ -266,7 +266,7 @@ $(document).ready(function () {
 				if (response.success) {
 					window.location.href = target;
 				} else {
-					window.alert(response.error || 'Unable to save your choice.');
+					$.wolfsblvt.showPollAlert(response.error || 'Unable to save your choice.');
 				}
 			});
 		});
@@ -291,7 +291,7 @@ $(document).ready(function () {
 			if (response.success) {
 				window.location.reload();
 			} else {
-				window.alert(response.error || 'Unable to delete your vote.');
+				$.wolfsblvt.showPollAlert(response.error || 'Unable to delete your vote.');
 				$button.prop('disabled', false);
 			}
 		}).fail(function () {

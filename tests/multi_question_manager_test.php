@@ -14,6 +14,18 @@ use PHPUnit\Framework\TestCase;
 
 class multi_question_manager_test extends TestCase
 {
+	public function test_first_post_bbcode_setting()
+	{
+		$db = $this->createMock(\phpbb\db\driver\driver_interface::class);
+		$db->expects($this->exactly(3))->method('sql_query')->with($this->stringContains('WHERE post_id = 42'));
+		$db->expects($this->exactly(3))->method('sql_fetchfield')->with('enable_bbcode')->willReturnOnConsecutiveCalls(1, 0, false);
+		$db->expects($this->exactly(3))->method('sql_freeresult');
+		$manager = new \wolfsblvt\advancedpolls\core\multi_question_manager($db, 'phpbb_');
+		$this->assertTrue($manager->is_post_bbcode_enabled(42));
+		$this->assertFalse($manager->is_post_bbcode_enabled(42));
+		$this->assertFalse($manager->is_post_bbcode_enabled(42));
+	}
+
 	public function test_text_only_edits_preserve_votes()
 	{
 		$manager = $this->manager();

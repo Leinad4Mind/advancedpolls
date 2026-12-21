@@ -7,20 +7,20 @@
 			{% if ap_question.RANK_EXPLAIN %}<p>{{ ap_question.RANK_EXPLAIN }}</p>{% endif %}
 			<fieldset class="polls">
 			<!-- BEGIN option -->
-				<dl data-poll-option-id="{ap_question.option.ID}">
+				<dl class="ap-extra-option{% if ap_question.option.SELECTED %} voted{% endif %}" data-poll-option-id="{ap_question.option.ID}">
 					<dt><label for="ap_vote_{ap_question.ID}_{ap_question.option.ID}">{ap_question.option.TEXT}</label></dt>
-					<!-- IF ap_question.S_CAN_VOTE -->
+					{% if ap_question.S_CAN_VOTE or AP_MULTI_TYPE == 1 or AP_MULTI_TYPE == 2 %}
 					<dd class="poll_option_select">
 						<!-- IF AP_MULTI_TYPE == 1 -->
-						<select id="ap_vote_{ap_question.ID}_{ap_question.option.ID}" class="ap-multi-score form-control input-sm" data-option-id="{ap_question.option.ID}">{ap_question.option.SCORE_OPTIONS}</select>
+						<select id="ap_vote_{ap_question.ID}_{ap_question.option.ID}" class="ap-multi-score form-control input-sm" data-option-id="{ap_question.option.ID}"{% if not ap_question.S_CAN_VOTE %} disabled="disabled"{% endif %}>{ap_question.option.SCORE_OPTIONS}</select>
 						<!-- ELSEIF AP_MULTI_TYPE == 2 -->
-						<label class="ap-ranking-choice"><input type="checkbox" id="ap_vote_{ap_question.ID}_{ap_question.option.ID}" class="ap-multi-rank" data-option-id="{ap_question.option.ID}" data-current-value="{ap_question.option.VALUE}"<!-- IF ap_question.option.SELECTED --> checked="checked"<!-- ENDIF --> /> <span class="ap-rank-badge"><!-- IF ap_question.option.RANK -->{ap_question.option.RANK}<!-- ENDIF --></span></label>
+						<label class="ap-ranking-choice"><input type="checkbox" id="ap_vote_{ap_question.ID}_{ap_question.option.ID}" class="ap-multi-rank" data-option-id="{ap_question.option.ID}" data-current-value="{ap_question.option.VALUE}"<!-- IF ap_question.option.SELECTED --> checked="checked"<!-- ENDIF -->{% if not ap_question.S_CAN_VOTE %} disabled="disabled"{% endif %} /> <span class="ap-rank-badge"><!-- IF ap_question.option.RANK -->{ap_question.option.RANK}<!-- ENDIF --></span></label>
 						<!-- ELSE -->
 						<input type="{% if ap_question.MAX_OPTIONS > 1 %}checkbox{% else %}radio{% endif %}" id="ap_vote_{ap_question.ID}_{ap_question.option.ID}" class="ap-multi-choice" name="ap_question_{ap_question.ID}" data-option-id="{ap_question.option.ID}"<!-- IF ap_question.option.SELECTED --> checked="checked"<!-- ENDIF --> />
 						<!-- ENDIF -->
 					</dd>
-					<!-- ENDIF -->
-					<dd class="resultbar<!-- IF not ap_question.S_DISPLAY_RESULTS --> hidden<!-- ENDIF -->"><div class="pollbar ap-multi-result-bar" style="width:{ap_question.option.PERCENT}%;">{ap_question.option.TOTAL}</div></dd>
+					{% endif %}
+					<dd class="resultbar<!-- IF not ap_question.S_DISPLAY_RESULTS --> hidden<!-- ENDIF -->"><div class="ap-multi-result-bar{% if ap_question.option.PERCENT < 20 %} pollbar1{% elseif ap_question.option.PERCENT < 40 %} pollbar2{% elseif ap_question.option.PERCENT < 60 %} pollbar3{% elseif ap_question.option.PERCENT < 80 %} pollbar4{% else %} pollbar5{% endif %}" style="width:{ap_question.option.PERCENT_REL}%;">{ap_question.option.TOTAL}</div></dd>
 					<dd class="poll_option_percent<!-- IF not ap_question.S_DISPLAY_RESULTS or not ap_question.option.SHOW_PERCENT --> hidden<!-- ENDIF -->">{ap_question.option.PERCENT}%</dd>
 					<!-- IF ap_question.option.VOTERS --><dd class="poll_voters_box">{L_AP_VOTERS}{L_COLON} <span class="poll_voters">{ap_question.option.VOTERS}</span></dd><!-- ENDIF -->
 					<!-- IF ap_question.S_DISPLAY_RESULTS and ap_question.option.BREAKDOWN -->

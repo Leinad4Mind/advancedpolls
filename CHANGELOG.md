@@ -2,6 +2,14 @@
 
 All notable changes to Advanced Polls are documented here.
 
+## 1.8.1 - 2026-12-21
+
+- Present ranking limits and voting errors in the forum's styled modal.
+- Keep additional question navigation together with the poll, before advertisements placed after the primary question.
+- Render BBCode in additional question titles and options, including image BBCode in existing polls, respecting the saved first-post BBCode setting and the poll author's current forum permissions.
+- Preserve the natural dimensions of poll images within the available space on desktop and mobile screens.
+- Display selected ranks and styled result bars consistently on all questionnaire pages, including after voting has closed. Respect the configured result visibility on every page.
+
 ## 1.8.0 - 2026-12-21
 
 - Allow additional questions to specify a lower selection limit, including shorter ranked ballots that use the first configured point values.

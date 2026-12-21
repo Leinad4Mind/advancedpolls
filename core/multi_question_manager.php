@@ -93,6 +93,20 @@ class multi_question_manager
 	}
 
 	/**
+	 * Read the BBCode setting saved with the poll's first post.
+	 */
+	public function is_post_bbcode_enabled(int $post_id): bool
+	{
+		$sql = 'SELECT enable_bbcode
+			FROM ' . POSTS_TABLE . '
+			WHERE post_id = ' . $post_id;
+		$result = $this->db->sql_query($sql);
+		$enabled = (bool) $this->db->sql_fetchfield('enable_bbcode');
+		$this->db->sql_freeresult($result);
+		return $enabled;
+	}
+
+	/**
 	 * Load one registered or token-identified guest ballot for extra pages.
 	 *
 	 * @param int    $topic_id Topic ID

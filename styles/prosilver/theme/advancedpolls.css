@@ -180,6 +180,10 @@ dd label {
 	position: relative;
 }
 
+.ap-score-breakdown-widget.hidden {
+	display: none;
+}
+
 .ap-score-breakdown-trigger {
 	background: transparent;
 	border: 0;
@@ -327,6 +331,16 @@ dd label {
 
 .ap-extra-page .poll_option_select {
 	width: auto;
+}
+
+.ap-extra-page dt label {
+	display: block;
+}
+
+.ap-extra-page label img {
+	width: auto;
+	max-width: 100%;
+	height: auto;
 }
 
 @media (max-width: 600px) {
