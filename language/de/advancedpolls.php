@@ -96,8 +96,8 @@ $lang = array_merge($lang, [
 	'AP_POLL_LIST_VIEW'    => 'Umfrage ansehen',
 	'AP_POLL_LIST_ENDS'    => 'Endet am %s',
 	'AP_POLL_LIST_ENDED'   => 'Beendet am %s',
-	'AP_POLL_LIST_LEADING' => 'Führendes Ergebnis: %1$s - %2$s',
-	'AP_POLL_LIST_WINNER'  => 'Gewinner: %1$s - %2$s',
+	'AP_POLL_LIST_LEADING' => '<strong class="ap-poll-result-label">Führendes Ergebnis:</strong> %1$s - %2$s',
+	'AP_POLL_LIST_WINNER'  => '<strong class="ap-poll-result-label">Gewinner:</strong> %1$s - %2$s',
 // Posting
 	'AP_POLL_TYPE'                 => 'Umfragetyp',
 	'AP_POLL_TYPE_EXPLAIN'         => 'Lege fest, wie Benutzer ihre Stimmen oder Punkte vergeben.',
@@ -186,6 +186,7 @@ $lang = array_merge($lang, [
 	'AP_MULTI_CONTENT_INVALID'             => 'Jede zusätzliche Frage benötigt einen Titel, genügend gültige Optionen und eine Auswahlbegrenzung, die die Hauptbegrenzung nicht überschreitet.',
 	'AP_REQUIRED_QUESTION_MISSING'         => 'Beantworten Sie diese Pflichtfrage, bevor Sie fortfahren.',
 	'AP_POLL_NAVIGATION'                   => 'Navigation durch die Umfragefragen',
+	'AP_POLL_PROGRESS'                     => 'Abstimmung',
 	'AP_POLL_MIN_VALUE'                    => 'Mindestpunktzahl',
 	'AP_POLL_MIN_VALUE_EXPLAIN'            => 'Dies ist die niedrigste Punktzahl, die ein Abstimmender einer ausgewählten Option zuweisen darf.',
 	'AP_VOTE_OUTSIDE_RANGE'                => 'Jede vergebene Punktzahl muss zwischen dem festgelegten Mindest- und Höchstwert liegen.',

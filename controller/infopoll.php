@@ -12,6 +12,9 @@ namespace wolfsblvt\advancedpolls\controller;
 
 use Symfony\Component\HttpFoundation\JsonResponse;
 use wolfsblvt\advancedpolls\core\poll_options;
+use wolfsblvt\advancedpolls\core\multi_question_vote;
+use wolfsblvt\advancedpolls\core\multi_question_manager;
+use wolfsblvt\advancedpolls\core\question_text_formatter;
 
 class infopoll
 {
@@ -27,12 +30,24 @@ class infopoll
 	/** @var \phpbb\request\request_interface */
 	protected $request;
 
-	public function __construct(\phpbb\db\driver\driver_interface $db, \phpbb\auth\auth $auth, \phpbb\user $user, \phpbb\request\request_interface $request)
+	/** @var multi_question_manager */
+	protected $multi_question_manager;
+
+	/** @var question_text_formatter */
+	protected $question_text_formatter;
+
+	/** @var \phpbb\content_visibility */
+	protected $content_visibility;
+
+	public function __construct(\phpbb\db\driver\driver_interface $db, \phpbb\auth\auth $auth, \phpbb\user $user, \phpbb\request\request_interface $request, multi_question_manager $multi_question_manager, question_text_formatter $question_text_formatter, \phpbb\content_visibility $content_visibility)
 	{
 		$this->db = $db;
 		$this->auth = $auth;
 		$this->user = $user;
 		$this->request = $request;
+		$this->multi_question_manager = $multi_question_manager;
+		$this->question_text_formatter = $question_text_formatter;
+		$this->content_visibility = $content_visibility;
 	}
 
 	/**
@@ -49,11 +64,12 @@ class infopoll
 			return $this->response(array('error' => $this->user->lang['NO_AUTH_OPERATION']), 400);
 		}
 
-		$sql = 'SELECT topic_id, forum_id, topic_first_post_id, poll_title, poll_max_options,
-				wolfsblvt_poll_type, wolfsblvt_poll_max_value,
-				wolfsblvt_poll_score_result, wolfsblvt_poll_scheduled_start
-			FROM ' . TOPICS_TABLE . '
-			WHERE topic_id = ' . (int) $topic_id;
+		$sql = 'SELECT t.topic_id, t.forum_id, t.topic_poster, t.topic_first_post_id, t.topic_visibility,
+				t.poll_title, t.poll_max_options, t.wolfsblvt_poll_type, t.wolfsblvt_poll_max_value,
+				t.wolfsblvt_poll_score_result, t.wolfsblvt_poll_scheduled_start, f.forum_password
+			FROM ' . TOPICS_TABLE . ' t
+			LEFT JOIN ' . FORUMS_TABLE . ' f ON f.forum_id = t.forum_id
+			WHERE t.topic_id = ' . (int) $topic_id;
 		$result = $this->db->sql_query($sql);
 		$topic = $this->db->sql_fetchrow($result);
 		$this->db->sql_freeresult($result);
@@ -68,7 +84,8 @@ class infopoll
 		}
 
 		$forum_id = (int) $topic['forum_id'];
-		if (!$this->auth->acl_get('f_read', $forum_id) || !$this->auth->acl_get('m_seevoters', $forum_id))
+		if (!$this->auth->acl_get('f_read', $forum_id) || !$this->auth->acl_get('m_seevoters', $forum_id)
+			|| !$this->content_visibility->is_visible('topic', $forum_id, $topic) || !$this->has_forum_access($topic))
 		{
 			return $this->response(array('error' => $this->user->lang['NOT_AUTHORISED']), 403);
 		}
@@ -89,6 +106,89 @@ class infopoll
 		$rating_counts = $type === poll_options::TYPE_SCORING
 			? $this->load_rating_counts((int) $topic_id)
 			: array();
+		$primary = $this->format_question($question, $options, $voters, $rating_counts, $type, $topic, (int) $topic['poll_max_options']);
+		$questions = [$primary];
+		$additional = $this->multi_question_manager->load((int) $topic_id);
+		if ($additional)
+		{
+			$question_ids = array_column($additional, 'id');
+			$additional_voters = $this->multi_question_manager->load_voters($question_ids);
+			$distributions = $type === poll_options::TYPE_SCORING ? $this->multi_question_manager->load_distributions($question_ids) : [];
+			[$allow_bbcode, $allow_images] = $this->question_text_formatter->permissions($topic);
+			foreach ($additional as $extra)
+			{
+				$question_id = (int) $extra['id'];
+				$extra_options = [];
+				$extra_voters = [];
+				$extra_counts = [];
+				foreach ($extra['options'] as $option)
+				{
+					$option_id = (int) $option['id'];
+					$extra_options[$option_id] = [
+						'caption' => $this->question_text_formatter->render($option['text'], $allow_bbcode, $allow_images),
+						'total' => (int) $option['total'],
+					];
+					$extra_counts[$option_id] = array_sum($distributions[$question_id][$option_id] ?? []);
+					foreach ($additional_voters[$question_id][$option_id] ?? [] as $row)
+					{
+						if ((int) $row['vote_user_id'] === ANONYMOUS)
+						{
+							continue;
+						}
+						$deleted = empty($row['existing_user_id']);
+						$name = $deleted ? (!empty($row['vote_user_name']) ? $row['vote_user_name'] : $this->user->lang['AP_DELETED_USER']) : $row['username'];
+						$extra_voters[$option_id][] = [
+							'user_id' => (int) $row['vote_user_id'],
+							'value' => $weighted ? (int) $row['vote_value'] : 1,
+							'username' => get_username_string($deleted ? 'no_profile' : 'full', $deleted ? ANONYMOUS : (int) $row['vote_user_id'], $name, $deleted ? '' : $row['user_colour']),
+						];
+					}
+				}
+				$questions[] = $this->format_question(
+					$this->question_text_formatter->render($extra['text'], $allow_bbcode, $allow_images),
+					$extra_options,
+					$extra_voters,
+					$extra_counts,
+					$type,
+					$topic,
+					multi_question_vote::max_options($extra, (int) $topic['poll_max_options'])
+				);
+			}
+		}
+
+		return $this->response(array_merge($primary, [
+			'title' => $this->user->lang['INFORMATION'],
+			'voters_label' => $this->user->lang['AP_VOTERS'],
+			'questions' => $questions,
+		]), 200);
+	}
+
+	/**
+	 * Respect phpBB's per-session access to password-protected forums.
+	 */
+	protected function has_forum_access(array $topic): bool
+	{
+		if (empty($topic['forum_password']))
+		{
+			return true;
+		}
+		$sql = 'SELECT forum_id
+			FROM ' . FORUMS_ACCESS_TABLE . '
+			WHERE forum_id = ' . (int) $topic['forum_id'] . '
+				AND user_id = ' . (int) $this->user->data['user_id'] . "
+				AND session_id = '" . $this->db->sql_escape($this->user->session_id) . "'";
+		$result = $this->db->sql_query($sql);
+		$access = (bool) $this->db->sql_fetchrow($result);
+		$this->db->sql_freeresult($result);
+		return $access;
+	}
+
+	/**
+	 * Calculate the option and voter summaries for one question.
+	 */
+	protected function format_question(string $question, array $options, array $voters, array $rating_counts, int $type, array $topic, int $max_options): array
+	{
+		$weighted = $type !== poll_options::TYPE_CHOICE;
 		$all_voters = array();
 		$registered_totals = array();
 
@@ -148,7 +248,7 @@ class infopoll
 		$all_voter_list = array();
 		foreach ($this->unique_voters($voters) as $user_id => $voter)
 		{
-			$show_total = $weighted || (int) $topic['poll_max_options'] > 1;
+			$show_total = $weighted || $max_options > 1;
 			$all_voter_list[] = $voter['username'] . ($show_total ? ' (' . $all_voters[$user_id] . ')' : '');
 		}
 		if ($total_guest_votes)
@@ -156,15 +256,13 @@ class infopoll
 			$all_voter_list[] = $this->user->lang('AP_GUEST_VOTES', $total_guest_votes);
 		}
 
-		return $this->response(array(
-			'title' => $this->user->lang['INFORMATION'],
+		return [
 			'question' => $question,
-			'voters_label' => $this->user->lang['AP_VOTERS'],
 			'options' => array_values($response_options),
 			'all_voters' => $all_voter_list
 				? implode($this->user->lang['COMMA_SEPARATOR'], $all_voter_list)
 				: '<span class="ap-infopoll-none">' . $this->user->lang['AP_NONE'] . '</span>',
-		), 200);
+		];
 	}
 
 	/**

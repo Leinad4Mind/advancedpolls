@@ -98,8 +98,8 @@ $lang = array_merge($lang, [
 	'AP_POLL_LIST_VIEW'    => 'Zobacz ankietę',
 	'AP_POLL_LIST_ENDS'    => 'Kończy się %s',
 	'AP_POLL_LIST_ENDED'   => 'Zakończono %s',
-	'AP_POLL_LIST_LEADING' => 'Prowadzący wynik: %1$s - %2$s',
-	'AP_POLL_LIST_WINNER'  => 'Zwycięzca: %1$s - %2$s',
+	'AP_POLL_LIST_LEADING' => '<strong class="ap-poll-result-label">Prowadzący wynik:</strong> %1$s - %2$s',
+	'AP_POLL_LIST_WINNER'  => '<strong class="ap-poll-result-label">Zwycięzca:</strong> %1$s - %2$s',
 // Posting
 	'AP_POLL_TYPE'                 => 'Typ ankiety',
 	'AP_POLL_TYPE_EXPLAIN'         => 'Wybierz sposób przydzielania głosów lub punktów przez użytkowników.',
@@ -188,6 +188,7 @@ $lang = array_merge($lang, [
 	'AP_MULTI_CONTENT_INVALID'             => 'Każde dodatkowe pytanie wymaga tytułu, wystarczającej liczby prawidłowych opcji i limitu wyboru nieprzekraczającego limitu głównego.',
 	'AP_REQUIRED_QUESTION_MISSING'         => 'Odpowiedz na to obowiązkowe pytanie przed kontynuowaniem.',
 	'AP_POLL_NAVIGATION'                   => 'Nawigacja po pytaniach ankiety',
+	'AP_POLL_PROGRESS'                     => 'Głosowanie',
 	'AP_POLL_MIN_VALUE'                    => 'Minimalna punktacja',
 	'AP_POLL_MIN_VALUE_EXPLAIN'            => 'To najniższa punktacja, jaką głosujący może przyznać wybranej opcji.',
 	'AP_VOTE_OUTSIDE_RANGE'                => 'Każda przyznana punktacja musi mieścić się między ustawioną wartością minimalną i maksymalną.',

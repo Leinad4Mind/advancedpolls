@@ -20,7 +20,7 @@ class package_validation_test extends TestCase
 
 		$this->assertSame(JSON_ERROR_NONE, json_last_error());
 		$this->assertSame('phpbb-extension', $composer['type']);
-		$this->assertSame('1.8.1', $composer['version']);
+		$this->assertSame('1.8.2', $composer['version']);
 		$this->assertSame('GPL-2.0-only', $composer['license']);
 		$this->assertSame('>=7.1.3', $composer['require']['php']);
 		$this->assertSame('>=3.3.0,<4.0.0@dev', $composer['extra']['soft-require']['phpbb/phpbb']);
@@ -315,7 +315,7 @@ class package_validation_test extends TestCase
 		$this->assertStringContainsString("method: 'POST'", $multi_vote);
 		$this->assertStringContainsString('var answers = collectBallot();', $multi_vote);
 		$this->assertStringContainsString('JSON.stringify(answers)', $multi_vote);
-		$this->assertStringNotContainsString('window.location.reload', $multi_vote);
+		$this->assertSame(1, substr_count($multi_vote, 'window.location.reload'));
 
 		$collapse_template = file_get_contents($root . 'template/event/viewtopic_body_poll_question_append.html');
 		$collapse = file_get_contents($root . 'template/js/poll_collapsible.js');
@@ -332,6 +332,7 @@ class package_validation_test extends TestCase
 		$infopoll = file_get_contents($this->extension_root() . '/controller/infopoll.php');
 		$lifecycle = file_get_contents($this->extension_root() . '/core/vote_user_lifecycle.php');
 		$listener = file_get_contents($this->extension_root() . '/event/listener.php');
+		$formatter = file_get_contents($this->extension_root() . '/core/question_text_formatter.php');
 		$multi_controller = file_get_contents($this->extension_root() . '/controller/multi_question.php');
 		$appender = file_get_contents($this->extension_root() . '/core/poll_option_appender.php');
 		$options_notification = file_get_contents($this->extension_root() . '/notification/optionsadded.php');
@@ -352,11 +353,11 @@ class package_validation_test extends TestCase
 		$this->assertStringContainsString('$mode === \'remove\'', $lifecycle);
 		$this->assertStringContainsString('SUM(wolfsblvt_poll_option_value)', $lifecycle);
 		$this->assertStringContainsString("utf8_htmlspecialchars(\$json ?: '[]')", $listener);
-		$this->assertStringContainsString("format_question_text(\$question['text'], \$allow_bbcode, \$allow_images)", $listener);
-		$this->assertStringContainsString("format_question_text(\$option['text'], \$allow_bbcode, \$allow_images)", $listener);
-		$this->assertStringContainsString('utf8_htmlspecialchars(censor_text($text))', $listener);
-		$this->assertStringContainsString('generate_text_for_storage($text, $uid, $bitfield, $flags', $listener);
-		$this->assertStringContainsString('generate_text_for_display($text, $uid, $bitfield, $flags, true)', $listener);
+		$this->assertStringContainsString("question_text_formatter->render(\$question['text'], \$allow_bbcode, \$allow_images)", $listener);
+		$this->assertStringContainsString("question_text_formatter->render(\$option['text'], \$allow_bbcode, \$allow_images)", $listener);
+		$this->assertStringContainsString('utf8_htmlspecialchars(censor_text($text))', $formatter);
+		$this->assertStringContainsString('generate_text_for_storage($text, $uid, $bitfield, $flags', $formatter);
+		$this->assertStringContainsString('generate_text_for_display($text, $uid, $bitfield, $flags, true)', $formatter);
 		$this->assertSame(2, substr_count($listener, "raw_variable('ap_multi_questions'"));
 		$this->assertStringContainsString("raw_variable('answers'", $multi_controller);
 		// forum_status is not a topics column: reading it from the topic row broke every multi-question vote

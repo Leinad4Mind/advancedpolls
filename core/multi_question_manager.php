@@ -99,7 +99,7 @@ class multi_question_manager
 	{
 		$sql = 'SELECT enable_bbcode
 			FROM ' . POSTS_TABLE . '
-			WHERE post_id = ' . $post_id;
+			WHERE post_id = ' . (int) $post_id;
 		$result = $this->db->sql_query($sql);
 		$enabled = (bool) $this->db->sql_fetchfield('enable_bbcode');
 		$this->db->sql_freeresult($result);

@@ -97,8 +97,8 @@ $lang = array_merge($lang, [
 	'AP_POLL_LIST_VIEW'    => 'Visualizza sondaggio',
 	'AP_POLL_LIST_ENDS'    => 'Termina il %s',
 	'AP_POLL_LIST_ENDED'   => 'Terminato il %s',
-	'AP_POLL_LIST_LEADING' => 'Risultato in testa: %1$s - %2$s',
-	'AP_POLL_LIST_WINNER'  => 'Vincitore: %1$s - %2$s',
+	'AP_POLL_LIST_LEADING' => '<strong class="ap-poll-result-label">Risultato in testa:</strong> %1$s - %2$s',
+	'AP_POLL_LIST_WINNER'  => '<strong class="ap-poll-result-label">Vincitore:</strong> %1$s - %2$s',
 // Posting
 	'AP_POLL_TYPE'                 => 'Tipo di sondaggio',
 	'AP_POLL_TYPE_EXPLAIN'         => 'Scegli come gli utenti assegnano voti o punti.',
@@ -187,6 +187,7 @@ $lang = array_merge($lang, [
 	'AP_MULTI_CONTENT_INVALID'             => 'Ogni domanda aggiuntiva deve avere un titolo, abbastanza opzioni valide e un limite di selezione non superiore a quello del sondaggio principale.',
 	'AP_REQUIRED_QUESTION_MISSING'         => 'Rispondi a questa domanda obbligatoria prima di continuare.',
 	'AP_POLL_NAVIGATION'                   => 'Navigazione tra le domande del sondaggio',
+	'AP_POLL_PROGRESS'                     => 'Sondaggio',
 	'AP_POLL_MIN_VALUE'                    => 'Punteggio minimo',
 	'AP_POLL_MIN_VALUE_EXPLAIN'            => 'È il punteggio minimo che un votante può assegnare a un’opzione selezionata.',
 	'AP_VOTE_OUTSIDE_RANGE'                => 'Ogni punteggio assegnato deve essere compreso tra i valori minimo e massimo configurati.',

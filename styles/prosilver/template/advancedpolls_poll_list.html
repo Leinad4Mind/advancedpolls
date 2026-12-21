@@ -30,9 +30,9 @@
 		</label>
 		<!-- ENDIF -->
 		<h3><a href="{poll.U_TOPIC}">{poll.POLL_TITLE}</a></h3>
-		<p><a href="{poll.U_FORUM}">{poll.FORUM_NAME}</a> &raquo; {poll.TOPIC_TITLE}</p>
-		<p><strong>{poll.STATUS}</strong><!-- IF poll.DATE_TEXT --> &middot; {poll.DATE_TEXT}<!-- ENDIF --></p>
-		<!-- IF poll.RESULT_SUMMARY --><p>{poll.RESULT_SUMMARY}</p><!-- ENDIF -->
+		<p class="ap-poll-list-context"><a href="{poll.U_FORUM}">{poll.FORUM_NAME}</a> &raquo; {poll.TOPIC_TITLE}</p>
+		<p class="ap-poll-status"><strong>{poll.STATUS}</strong><!-- IF poll.DATE_TEXT --> &middot; {poll.DATE_TEXT}<!-- ENDIF --></p>
+		<!-- IF poll.RESULT_SUMMARY --><p class="ap-poll-result-summary">{poll.RESULT_SUMMARY}</p><!-- ENDIF -->
 		<div class="ap-poll-item-actions">
 			<a class="button" href="{poll.U_TOPIC}">{L_AP_POLL_LIST_VIEW}</a>
 			<!-- IF poll.S_CAN_MANAGE -->

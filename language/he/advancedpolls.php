@@ -97,8 +97,8 @@ $lang = array_merge($lang, [
 	'AP_POLL_LIST_VIEW'    => 'הצגת הסקר',
 	'AP_POLL_LIST_ENDS'    => 'מסתיים ב־%s',
 	'AP_POLL_LIST_ENDED'   => 'הסתיים ב־%s',
-	'AP_POLL_LIST_LEADING' => 'התוצאה המובילה: %1$s - %2$s',
-	'AP_POLL_LIST_WINNER'  => 'זוכה: %1$s - %2$s',
+	'AP_POLL_LIST_LEADING' => '<strong class="ap-poll-result-label">התוצאה המובילה:</strong> %1$s - %2$s',
+	'AP_POLL_LIST_WINNER'  => '<strong class="ap-poll-result-label">זוכה:</strong> %1$s - %2$s',
 // Posting
 	'AP_POLL_TYPE'                 => 'סוג הסקר',
 	'AP_POLL_TYPE_EXPLAIN'         => 'בחר כיצד משתמשים מקצים את הקולות או הנקודות שלהם.',
@@ -187,6 +187,7 @@ $lang = array_merge($lang, [
 	'AP_MULTI_CONTENT_INVALID'             => 'לכל שאלה נוספת דרושים כותרת, מספיק אפשרויות תקינות ומגבלת בחירה שאינה עולה על המגבלה הראשית.',
 	'AP_REQUIRED_QUESTION_MISSING'         => 'יש לענות על שאלת חובה זו לפני שממשיכים.',
 	'AP_POLL_NAVIGATION'                   => 'ניווט בין שאלות הסקר',
+	'AP_POLL_PROGRESS'                     => 'סקר',
 	'AP_POLL_MIN_VALUE'                    => 'ניקוד מינימלי',
 	'AP_POLL_MIN_VALUE_EXPLAIN'            => 'זהו הניקוד המינימלי שמצביע רשאי להקצות לאפשרות שנבחרה.',
 	'AP_VOTE_OUTSIDE_RANGE'                => 'כל ניקוד חייב להיות בין ערכי המינימום והמקסימום שהוגדרו.',

@@ -40,6 +40,9 @@ class advancedpolls
 	/** @var array */
 	protected $cur_voted_val;
 
+	/** @var bool */
+	protected $has_participated = false;
+
 	/** @var array */
 	protected $abstaining_voters;
 
@@ -972,6 +975,7 @@ class advancedpolls
 			]);
 		}
 		$this->cur_voted_val = $cur_voted_val;
+		$this->has_participated = !empty($cur_voted_id);
 
 		return;
 	}
@@ -1075,6 +1079,7 @@ class advancedpolls
 			'wolfsblvt_poll_ranking'            => false,
 			'wolfsblvt_poll_show_percent'       => true,
 			'wolfsblvt_poll_no_vote'            => false,
+			'hide_view_results'                 => false,
 			'can_change_vote'                   => ($vote_mode === poll_options::VOTE_MODE_CHANGE && $this->auth->acl_get('f_votechg', $topic_data['forum_id'])),
 			'username_clean'                    => $this->user->data['username_clean'],
 			'username_string'                   => get_username_string('full', $this->user->data['user_id'], $this->user->data['username'], $this->user->data['user_colour']),
@@ -1406,9 +1411,14 @@ class advancedpolls
 		// Add the "don't want to vote possibility
 		if (in_array('wolfsblvt_no_vote', $options))
 		{
-			$javascript_vars['wolfsblvt_poll_no_vote'] = true;
-
-			$poll_template_data['L_VIEW_RESULTS'] = $this->user->lang['AP_POLL_DONT_VOTE_SHOW_RESULTS'];
+			$can_abstain = !empty($poll_template_data['S_CAN_VOTE']) && !$this->has_participated && empty($this->cur_voted_val);
+			$poll_template_data['AP_CAN_ABSTAIN'] = $can_abstain;
+			$javascript_vars['wolfsblvt_poll_no_vote'] = $can_abstain && !empty($this->user->data['is_registered']);
+			$javascript_vars['hide_view_results'] = !$javascript_vars['wolfsblvt_poll_no_vote'];
+			if ($can_abstain)
+			{
+				$poll_template_data['L_VIEW_RESULTS'] = $this->user->lang['AP_POLL_DONT_VOTE_SHOW_RESULTS'];
+			}
 		}
 
 		$poll_template_data['AP_CAN_DELETE_VOTE'] = !empty($this->config['wolfsblvt.advancedpolls.activate_vote_delete'])

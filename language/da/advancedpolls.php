@@ -108,8 +108,8 @@ $lang = array_merge($lang, [
 	'AP_POLL_LIST_VIEW'    => 'Vis afstemning',
 	'AP_POLL_LIST_ENDS'    => 'Slutter %s',
 	'AP_POLL_LIST_ENDED'   => 'Sluttede %s',
-	'AP_POLL_LIST_LEADING' => 'Førende resultat: %1$s - %2$s',
-	'AP_POLL_LIST_WINNER'  => 'Vinder: %1$s - %2$s',
+	'AP_POLL_LIST_LEADING' => '<strong class="ap-poll-result-label">Førende resultat:</strong> %1$s - %2$s',
+	'AP_POLL_LIST_WINNER'  => '<strong class="ap-poll-result-label">Vinder:</strong> %1$s - %2$s',
 // Posting
 	'AP_POLL_TYPE'                 => 'Afstemningstype',
 	'AP_POLL_TYPE_EXPLAIN'         => 'Vælg hvordan brugere fordeler deres stemmer eller point.',
@@ -197,6 +197,7 @@ $lang = array_merge($lang, [
 	'AP_MULTI_CONTENT_INVALID'             => 'Hvert yderligere spørgsmål skal have en titel, tilstrækkeligt mange gyldige valgmuligheder og en valggrænse, der ikke overstiger hovedgrænsen.',
 	'AP_REQUIRED_QUESTION_MISSING'         => 'Besvar dette obligatoriske spørgsmål, før du fortsætter.',
 	'AP_POLL_NAVIGATION'                   => 'Navigation mellem afstemningsspørgsmål',
+	'AP_POLL_PROGRESS'                     => 'Afstemning',
 	'AP_POLL_MIN_VALUE'                    => 'Mindste score',
 	'AP_POLL_MIN_VALUE_EXPLAIN'            => 'Dette er den mindste score, en stemmeberettiget kan give en valgt valgmulighed.',
 	'AP_VOTE_OUTSIDE_RANGE'                => 'Hver angivet score skal ligge mellem de konfigurerede minimum- og maksimumværdier.',

@@ -97,8 +97,8 @@ $lang = array_merge($lang, [
 	'AP_POLL_LIST_VIEW'    => 'Visa omröstning',
 	'AP_POLL_LIST_ENDS'    => 'Slutar %s',
 	'AP_POLL_LIST_ENDED'   => 'Slutade %s',
-	'AP_POLL_LIST_LEADING' => 'Ledande resultat: %1$s - %2$s',
-	'AP_POLL_LIST_WINNER'  => 'Vinnare: %1$s - %2$s',
+	'AP_POLL_LIST_LEADING' => '<strong class="ap-poll-result-label">Ledande resultat:</strong> %1$s - %2$s',
+	'AP_POLL_LIST_WINNER'  => '<strong class="ap-poll-result-label">Vinnare:</strong> %1$s - %2$s',
 // Posting
 	'AP_POLL_TYPE'                 => 'Omröstningstyp',
 	'AP_POLL_TYPE_EXPLAIN'         => 'Välj hur användarna tilldelar sina röster eller poäng.',
@@ -187,6 +187,7 @@ $lang = array_merge($lang, [
 	'AP_MULTI_CONTENT_INVALID'             => 'Varje ytterligare fråga behöver en rubrik, tillräckligt många giltiga alternativ och en urvalsgräns som inte överstiger huvudgränsen.',
 	'AP_REQUIRED_QUESTION_MISSING'         => 'Besvara den här obligatoriska frågan innan du fortsätter.',
 	'AP_POLL_NAVIGATION'                   => 'Navigering mellan omröstningsfrågor',
+	'AP_POLL_PROGRESS'                     => 'Omröstning',
 	'AP_POLL_MIN_VALUE'                    => 'Minimipoäng',
 	'AP_POLL_MIN_VALUE_EXPLAIN'            => 'Detta är den lägsta poäng som en röstande får tilldela ett valt alternativ.',
 	'AP_VOTE_OUTSIDE_RANGE'                => 'Varje tilldelad poäng måste ligga mellan de inställda minimi- och maximivärdena.',

@@ -51,6 +51,9 @@ class listener implements EventSubscriberInterface
 	/** @var \phpbb\user */
 	protected $user;
 
+	/** @var \wolfsblvt\advancedpolls\core\question_text_formatter */
+	protected $question_text_formatter;
+
 	/**
 	 * Constructor of event listener
 	 *
@@ -65,8 +68,9 @@ class listener implements EventSubscriberInterface
 	 * @param \phpbb\path_helper							$path_helper		phpBB path helper
 	 * @param \phpbb\template\template						$template			Template object
 	 * @param \phpbb\user									$user				User object
+	 * @param \wolfsblvt\advancedpolls\core\question_text_formatter $question_text_formatter Additional question formatter
 	 */
-	public function __construct(\wolfsblvt\advancedpolls\core\advancedpolls $advancedpolls, \wolfsblvt\advancedpolls\core\vote_user_lifecycle $vote_user_lifecycle, \wolfsblvt\advancedpolls\core\multi_question_manager $multi_question_manager, \wolfsblvt\advancedpolls\core\poll_option_appender $poll_option_appender, \phpbb\request\request_interface $request, \phpbb\controller\helper $controller_helper, \phpbb\config\config $config, \phpbb\auth\auth $auth, \phpbb\path_helper $path_helper, \phpbb\template\template $template, \phpbb\user $user)
+	public function __construct(\wolfsblvt\advancedpolls\core\advancedpolls $advancedpolls, \wolfsblvt\advancedpolls\core\vote_user_lifecycle $vote_user_lifecycle, \wolfsblvt\advancedpolls\core\multi_question_manager $multi_question_manager, \wolfsblvt\advancedpolls\core\poll_option_appender $poll_option_appender, \phpbb\request\request_interface $request, \phpbb\controller\helper $controller_helper, \phpbb\config\config $config, \phpbb\auth\auth $auth, \phpbb\path_helper $path_helper, \phpbb\template\template $template, \phpbb\user $user, \wolfsblvt\advancedpolls\core\question_text_formatter $question_text_formatter)
 	{
 		$this->advancedpolls = $advancedpolls;
 		$this->vote_user_lifecycle = $vote_user_lifecycle;
@@ -79,6 +83,7 @@ class listener implements EventSubscriberInterface
 		$this->path_helper = $path_helper;
 		$this->template = $template;
 		$this->user = $user;
+		$this->question_text_formatter = $question_text_formatter;
 	}
 
 	/**
@@ -524,18 +529,13 @@ class listener implements EventSubscriberInterface
 		$poll_template_data['AP_MULTI_RANK_POINTS'] = implode(',', $rank_points);
 		$poll_template_data['AP_PRIMARY_REQUIRED'] = !empty($topic_data['wolfsblvt_poll_required']);
 		$poll_template_data['AP_MULTI_NO_VOTE'] = !empty($this->config['wolfsblvt.advancedpolls.activate_no_vote']);
+		$poll_template_data['AP_MULTI_CAN_ABSTAIN'] = !empty($poll_template_data['AP_CAN_ABSTAIN']) && !$this->multi_question_manager->has_ballot(
+			(int) $topic_data['topic_id'],
+			(int) $this->user->data['user_id'],
+			$guest_hash
+		);
 
-		// Additional question text is stored in its original form so existing ballots
-		// can be edited without changing option identities or losing their votes.
-		$allow_bbcode = false;
-		$allow_images = false;
-		if (!empty($this->config['allow_bbcode']) && $this->multi_question_manager->is_post_bbcode_enabled((int) $topic_data['topic_first_post_id']))
-		{
-			$permissions = $this->auth->acl_raw_data_single_user((int) $topic_data['topic_poster']);
-			$forum_permissions = $permissions[(int) $topic_data['forum_id']] ?? [];
-			$allow_bbcode = (int) ($forum_permissions[$this->auth->acl_options['id']['f_bbcode']] ?? ACL_NEVER) === ACL_YES;
-			$allow_images = $allow_bbcode && (int) ($forum_permissions[$this->auth->acl_options['id']['f_img']] ?? ACL_NEVER) === ACL_YES;
-		}
+		[$allow_bbcode, $allow_images] = $this->question_text_formatter->permissions($topic_data);
 
 		foreach ($questions as $question_index => $question)
 		{
@@ -543,7 +543,7 @@ class listener implements EventSubscriberInterface
 			$this->template->assign_block_vars('ap_question', [
 				'ID'                => (int) $question['id'],
 				'NUMBER'            => $question_index + 2,
-				'TEXT'              => $this->format_question_text($question['text'], $allow_bbcode, $allow_images),
+				'TEXT'              => $this->question_text_formatter->render($question['text'], $allow_bbcode, $allow_images),
 				'REQUIRED'          => $question['required'],
 				'MAX_OPTIONS'       => $max_options,
 				'RANK_EXPLAIN'      => $type === \wolfsblvt\advancedpolls\core\poll_options::TYPE_RANKING ? $this->user->lang('AP_RANK_SELECT_EXACTLY', $max_options) : '',
@@ -604,7 +604,7 @@ class listener implements EventSubscriberInterface
 				$display_total = $average_mode ? $formatted_average : (int) $option['total'];
 				$this->template->assign_block_vars('ap_question.option', [
 					'ID'            => (int) $option['id'],
-					'TEXT'          => $this->format_question_text($option['text'], $allow_bbcode, $allow_images),
+					'TEXT'          => $this->question_text_formatter->render($option['text'], $allow_bbcode, $allow_images),
 					'TOTAL'         => $show_results ? $display_total : 0,
 					'PERCENT'       => $show_results ? $bar_percent : 0,
 					'PERCENT_REL'   => $show_results ? $relative_percent : 0,
@@ -622,23 +622,6 @@ class listener implements EventSubscriberInterface
 				]);
 			}
 		}
-	}
-
-	/**
-	 * Render original question text with phpBB's poll BBCode rules.
-	 */
-	protected function format_question_text(string $text, bool $allow_bbcode, bool $allow_images): string
-	{
-		if (!$allow_bbcode || strpos($text, '[') === false)
-		{
-			return utf8_htmlspecialchars(censor_text($text));
-		}
-
-		$text = utf8_htmlspecialchars($text);
-		$uid = $bitfield = '';
-		$flags = 0;
-		generate_text_for_storage($text, $uid, $bitfield, $flags, true, false, false, $allow_images, false, false, !empty($this->config['allow_post_links']), 'poll');
-		return generate_text_for_display($text, $uid, $bitfield, $flags, true);
 	}
 
 	/**

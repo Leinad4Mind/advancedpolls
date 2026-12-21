@@ -101,8 +101,8 @@ $lang = array_merge($lang, [
 	'AP_POLL_LIST_VIEW'    => 'Посмотреть опрос',
 	'AP_POLL_LIST_ENDS'    => 'Завершится %s',
 	'AP_POLL_LIST_ENDED'   => 'Завершён %s',
-	'AP_POLL_LIST_LEADING' => 'Лучший результат: %1$s - %2$s',
-	'AP_POLL_LIST_WINNER'  => 'Победитель: %1$s - %2$s',
+	'AP_POLL_LIST_LEADING' => '<strong class="ap-poll-result-label">Лучший результат:</strong> %1$s - %2$s',
+	'AP_POLL_LIST_WINNER'  => '<strong class="ap-poll-result-label">Победитель:</strong> %1$s - %2$s',
 // Posting
 	'AP_POLL_TYPE'                 => 'Тип опроса',
 	'AP_POLL_TYPE_EXPLAIN'         => 'Выберите, как пользователи распределяют голоса или баллы.',
@@ -191,6 +191,7 @@ $lang = array_merge($lang, [
 	'AP_MULTI_CONTENT_INVALID'             => 'Для каждого дополнительного вопроса нужны заголовок, достаточное число допустимых вариантов и лимит выбора, не превышающий основной.',
 	'AP_REQUIRED_QUESTION_MISSING'         => 'Ответьте на этот обязательный вопрос, прежде чем продолжить.',
 	'AP_POLL_NAVIGATION'                   => 'Навигация по вопросам опроса',
+	'AP_POLL_PROGRESS'                     => 'Голосование',
 	'AP_POLL_MIN_VALUE'                    => 'Минимальная оценка',
 	'AP_POLL_MIN_VALUE_EXPLAIN'            => 'Это минимальная оценка, которую участник может присвоить выбранному варианту.',
 	'AP_VOTE_OUTSIDE_RANGE'                => 'Каждая оценка должна находиться между заданными минимальным и максимальным значениями.',

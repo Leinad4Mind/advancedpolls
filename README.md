@@ -58,6 +58,13 @@ Advanced Polls extends phpBB's poll system with scheduled starts, configurable v
 
 ## Changes by release
 
+### 1.8.2
+
+- Show moderator voter information for every question in a questionnaire, in ballot order, respecting topic visibility and forum access.
+- Hide the abstention action once a ballot has been recorded or voting is unavailable, and restore the appropriate ballot controls after an allowed vote deletion.
+- Keep questionnaire navigation close to the active question and show its numbered position in a localized pagination indicator.
+- Display result labels in bold above compact, left-aligned preview images.
+
 ### 1.8.1
 
 - Present ranking limits and voting errors in the forum's styled modal.
@@ -213,7 +220,7 @@ No additional setup is required for the remaining features.
 3. Enable the extension again so phpBB can apply the new migrations.
 4. Purge the phpBB cache and review the extension settings and permissions.
 
-Always use this disable/replace/enable sequence. Version 1.8.1 improves the presentation of ranking ballots and enables BBCode in existing extra questions, respecting the original post setting and current author permissions. Version 1.8.0 adds optional per-question selection limits. The migration keeps existing questions on the main poll limit and preserves their votes. phpBB must run all pending migrations before using the features.
+Always use this disable/replace/enable sequence. Version 1.8.2 improves questionnaire information, abstention controls and result previews, without adding migrations. Version 1.8.1 improves the presentation of ranking ballots and enables BBCode in existing extra questions, respecting the original post setting and current author permissions. Version 1.8.0 adds optional per-question selection limits. The migration keeps existing questions on the main poll limit and preserves their votes. phpBB must run all pending migrations before using the features.
 
 ## Poll data cleanup
 

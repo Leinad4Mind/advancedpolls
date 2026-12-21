@@ -2,6 +2,13 @@
 
 All notable changes to Advanced Polls are documented here.
 
+## 1.8.2 - 2026-12-21
+
+- Show moderator voter information for every question in a questionnaire, in ballot order, respecting topic visibility and forum access.
+- Hide the abstention action once a ballot has been recorded or voting is unavailable, and restore the appropriate ballot controls after an allowed vote deletion.
+- Keep questionnaire navigation close to the active question and show its numbered position in a localized pagination indicator.
+- Display result labels in bold above compact, left-aligned preview images.
+
 ## 1.8.1 - 2026-12-21
 
 - Present ranking limits and voting errors in the forum's styled modal.

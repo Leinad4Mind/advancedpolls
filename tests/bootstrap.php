@@ -56,6 +56,10 @@ if (!defined('FORUMS_TABLE'))
 {
 	define('FORUMS_TABLE', 'phpbb_forums');
 }
+if (!defined('FORUMS_ACCESS_TABLE'))
+{
+	define('FORUMS_ACCESS_TABLE', 'phpbb_forums_access');
+}
 if (!defined('USERS_TABLE'))
 {
 	define('USERS_TABLE', 'phpbb_users');
@@ -95,6 +99,7 @@ require_once __DIR__ . '/../core/vote_user_lifecycle.php';
 require_once __DIR__ . '/../core/multi_question_payload.php';
 require_once __DIR__ . '/../core/multi_question_vote.php';
 require_once __DIR__ . '/../core/multi_question_manager.php';
+require_once __DIR__ . '/../core/question_text_formatter.php';
 require_once __DIR__ . '/../core/poll_option_appender.php';
 require_once __DIR__ . '/../core/poll_status_manager.php';
 require_once __DIR__ . '/../core/compatibility.php';

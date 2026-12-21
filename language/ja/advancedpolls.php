@@ -96,8 +96,8 @@ $lang = array_merge($lang, [
 	'AP_POLL_LIST_VIEW'    => '投票を表示',
 	'AP_POLL_LIST_ENDS'    => '%s に終了',
 	'AP_POLL_LIST_ENDED'   => '%s に終了しました',
-	'AP_POLL_LIST_LEADING' => '現在の首位: %1$s - %2$s',
-	'AP_POLL_LIST_WINNER'  => '勝者: %1$s - %2$s',
+	'AP_POLL_LIST_LEADING' => '<strong class="ap-poll-result-label">現在の首位:</strong> %1$s - %2$s',
+	'AP_POLL_LIST_WINNER'  => '<strong class="ap-poll-result-label">勝者:</strong> %1$s - %2$s',
 // Posting
 	'AP_POLL_TYPE'                 => 'アンケート形式',
 	'AP_POLL_TYPE_EXPLAIN'         => 'ユーザーが票または点数を割り当てる方法を選択します。',
@@ -186,6 +186,7 @@ $lang = array_merge($lang, [
 	'AP_MULTI_CONTENT_INVALID'             => '各追加質問にはタイトル、十分な数の有効な選択肢、および全体の上限を超えない選択上限が必要です。',
 	'AP_REQUIRED_QUESTION_MISSING'         => '続行する前に、この必須の質問に回答してください。',
 	'AP_POLL_NAVIGATION'                   => '投票質問のナビゲーション',
+	'AP_POLL_PROGRESS'                     => '投票',
 	'AP_POLL_MIN_VALUE'                    => '最小スコア',
 	'AP_POLL_MIN_VALUE_EXPLAIN'            => '選択した項目に投票者が割り当てられる最小スコアです。',
 	'AP_VOTE_OUTSIDE_RANGE'                => '割り当てるスコアは、設定された最小値と最大値の範囲内でなければなりません。',

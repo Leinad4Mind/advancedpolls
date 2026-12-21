@@ -100,8 +100,8 @@ $lang = array_merge($lang, [
 	'AP_POLL_LIST_VIEW' => 'Voir le sondage',
 	'AP_POLL_LIST_ENDS' => 'Se termine le %s',
 	'AP_POLL_LIST_ENDED' => 'Terminé le %s',
-	'AP_POLL_LIST_LEADING' => 'Résultat en tête : %1$s - %2$s',
-	'AP_POLL_LIST_WINNER' => 'Vainqueur : %1$s - %2$s',
+	'AP_POLL_LIST_LEADING' => '<strong class="ap-poll-result-label">Résultat en tête :</strong> %1$s - %2$s',
+	'AP_POLL_LIST_WINNER' => '<strong class="ap-poll-result-label">Vainqueur :</strong> %1$s - %2$s',
 // Posting
 	'AP_POLL_TYPE' => 'Type de sondage',
 	'AP_POLL_TYPE_EXPLAIN' => 'Choisissez comment les utilisateurs attribuent leurs votes ou leurs points.',
@@ -190,6 +190,7 @@ $lang = array_merge($lang, [
 	'AP_MULTI_CONTENT_INVALID' => 'Chaque question supplémentaire doit avoir un titre, suffisamment d’options valides et une limite de sélection ne dépassant pas celle du sondage principal.',
 	'AP_REQUIRED_QUESTION_MISSING' => 'Répondez à cette question obligatoire avant de continuer.',
 	'AP_POLL_NAVIGATION' => 'Navigation entre les questions du sondage',
+	'AP_POLL_PROGRESS'                     => 'Sondage',
 	'AP_POLL_MIN_VALUE' => 'Score minimal',
 	'AP_POLL_MIN_VALUE_EXPLAIN' => 'Il s’agit du score minimal qu’un votant peut attribuer à une option sélectionnée.',
 	'AP_VOTE_OUTSIDE_RANGE' => 'Chaque score attribué doit être compris entre les valeurs minimale et maximale configurées.',

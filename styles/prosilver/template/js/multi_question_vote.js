@@ -25,8 +25,13 @@
 	var pageIndex = 0;
 	var submitting = false;
 	var canVote = $container.find('.ap-poll-submit').length > 0;
+	var noVoteEnabled = String($container.data('no-vote')) === '1';
+	var canAbstain = String($container.data('can-abstain')) === '1';
+	if (noVoteEnabled && !canAbstain) {
+		$native.find('.poll_view_results').hide();
+	}
 
-	$native.removeAttr('data-ajax').off('submit').attr('data-question-id', 'primary').attr('data-required', $container.data('primary-required'));
+	$native.addClass('ap-primary-page').removeAttr('data-ajax').off('submit').attr('data-question-id', 'primary').attr('data-required', $container.data('primary-required'));
 	$native.find('.poll_vote').hide();
 
 	function pageMaxOptions($page) {
@@ -149,7 +154,7 @@
 		$container.find('.ap-poll-previous').toggle(pageIndex > 0);
 		$container.find('.ap-poll-next').toggle(pageIndex < $pages.length - 1);
 		$container.find('.ap-poll-submit').toggle(canVote && pageIndex === $pages.length - 1);
-		$container.find('.ap-poll-progress').text((pageIndex + 1) + ' / ' + $pages.length);
+		$container.find('.ap-poll-progress-value').text((pageIndex + 1) + '/' + $pages.length);
 	}
 
 	function showMessage(message, error) {
@@ -297,6 +302,8 @@
 			data: tokenData
 		}).done(function (response) {
 			updateSelectedOptions(answers);
+			canAbstain = false;
+			if (noVoteEnabled) { $native.find('.poll_view_results').hide(); }
 			showMessage(response.message, false);
 			if (response.results_hidden) {
 				hideResults();
@@ -325,10 +332,13 @@
 	});
 	$container.on('click', '.ap-poll-submit', submitBallot);
 	$native.on('click.apMultiQuestion', '.poll_view_results a', function (event) {
-		if (String($container.data('no-vote')) !== '1') {
+		if (!noVoteEnabled) {
 			return;
 		}
 		event.preventDefault();
+		if (!canAbstain) {
+			return;
+		}
 		var tokenData = {no_vote: 1};
 		$.each($native.serializeArray(), function (_, field) {
 			if (field.name === 'form_token' || field.name === 'creation_time') {
@@ -341,6 +351,8 @@
 			dataType: 'json',
 			data: tokenData
 		}).done(function (response) {
+			canAbstain = false;
+			$native.find('.poll_view_results').hide();
 			if (response.results_hidden) {
 				hideResults();
 			} else {
@@ -373,24 +385,9 @@
 			method: 'POST',
 			dataType: 'json',
 			data: tokenData
-		}).done(function (response) {
-			$pages.find('input:checkbox, input:radio').prop('checked', false);
-			$pages.find('select').val('0');
-			$pages.find('.ap-rank-badge').empty();
-			$container.find('.ap-extra-page').data('rank-order', []);
-			updateSelectedOptions({});
-			if (response.results_hidden) {
-				hideResults();
-			} else {
-				updateResults(response.results);
-				updateBreakdowns(response.breakdowns);
-				updateVoters(response.voters);
-			}
-			canVote = Boolean(response.can_vote);
-			$pages.find(':input').prop('disabled', !canVote);
-			if (String($container.data('no-vote')) === '1') { $native.find('.poll_view_results').show(); }
-			showPage(pageIndex);
-			showMessage(response.message, false);
+		}).done(function () {
+			// Reload the saved ballot so every control and the abstention link reflect its current state.
+			window.location.reload();
 		}).fail(function (xhr) {
 			var response = xhr.responseJSON || {};
 			showMessage(response.error || 'Error', true);

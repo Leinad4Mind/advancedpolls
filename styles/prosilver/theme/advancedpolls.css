@@ -100,6 +100,30 @@ span.poll_vote_notice {
 	display: block;
 }
 
+
+.ap-poll-result-summary {
+	line-height: 1.55;
+	overflow-wrap: break-word;
+}
+
+.ap-poll-result-label {
+	display: block;
+	font-weight: 700;
+	margin-bottom: 5px;
+}
+
+.ap-poll-list-item .ap-poll-result-summary img {
+	display: inline-block;
+	width: auto;
+	height: auto;
+	max-width: 180px;
+	max-width: min(180px, 100%);
+	max-height: 96px;
+	margin-inline-end: 6px;
+	vertical-align: middle;
+	object-fit: contain;
+}
+
 .ap-poll-collapse {
 	float: right;
 	padding: 0;
@@ -249,6 +273,18 @@ dd label {
 	padding-right: 4px;
 }
 
+.ap-infopoll-page + .ap-infopoll-page {
+	border-top: 2px solid rgba(127, 127, 127, .55);
+	margin-top: 18px;
+	padding-top: 18px;
+}
+
+.ap-infopoll-page img {
+	max-width: 100%;
+	height: auto;
+	width: auto;
+}
+
 .ap-infopoll-question {
 	font-size: 1.15em;
 	margin: 0 0 12px;
@@ -282,10 +318,18 @@ dd label {
 
 
 .ap-multi-question-editor,
-.ap-question-card,
-.ap-multi-poll,
-.ap-poll-navigation {
+.ap-question-card {
 	margin-top: 12px;
+}
+
+.ap-primary-page,
+.ap-primary-page .panel,
+.ap-multi-poll {
+	margin-bottom: 0;
+}
+
+.ap-multi-poll {
+	margin-top: 0;
 }
 
 .ap-question-card {
@@ -310,13 +354,27 @@ dd label {
 	display: flex;
 	align-items: center;
 	justify-content: flex-end;
-	gap: 8px;
-	padding: 10px 0;
+	gap: 6px;
+	margin-top: 6px;
+	padding: 0 0 4px;
 }
 
 .ap-poll-progress {
-	margin-right: auto;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	margin-inline-end: auto;
+	padding: 5px 10px;
+	border: 1px solid rgba(127, 127, 127, .55);
+	border-radius: 3px;
+	background-color: rgba(127, 127, 127, .1);
 	font-weight: 600;
+	white-space: nowrap;
+	box-sizing: border-box;
+}
+
+.ap-poll-progress-value {
+	font-variant-numeric: tabular-nums;
 }
 
 .ap-required-mark,
@@ -327,6 +385,10 @@ dd label {
 .ap-poll-message {
 	min-height: 1.5em;
 	margin-bottom: 10px;
+}
+
+.ap-poll-message:empty {
+	display: none;
 }
 
 .ap-extra-page .poll_option_select {

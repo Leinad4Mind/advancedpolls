@@ -108,8 +108,8 @@ $lang = array_merge($lang, [
 	'AP_POLL_LIST_VIEW'    => 'View poll',
 	'AP_POLL_LIST_ENDS'    => 'Ends %s',
 	'AP_POLL_LIST_ENDED'   => 'Ended %s',
-	'AP_POLL_LIST_LEADING' => 'Leading result: %1$s - %2$s',
-	'AP_POLL_LIST_WINNER'  => 'Winner: %1$s - %2$s',
+	'AP_POLL_LIST_LEADING' => '<strong class="ap-poll-result-label">Leading result:</strong> %1$s - %2$s',
+	'AP_POLL_LIST_WINNER'  => '<strong class="ap-poll-result-label">Winner:</strong> %1$s - %2$s',
 // Posting
 	'AP_POLL_TYPE'                 => 'Poll type',
 	'AP_POLL_TYPE_EXPLAIN'         => 'Choose how users assign their votes or points.',
@@ -197,6 +197,7 @@ $lang = array_merge($lang, [
 	'AP_MULTI_CONTENT_INVALID'             => 'Every additional question needs a title, enough valid options and a selection limit no higher than the main poll limit.',
 	'AP_REQUIRED_QUESTION_MISSING'         => 'Answer this required question before continuing.',
 	'AP_POLL_NAVIGATION'                   => 'Poll question navigation',
+	'AP_POLL_PROGRESS'                     => 'Poll',
 	'AP_POLL_MIN_VALUE'                    => 'Minimum score',
 	'AP_POLL_MIN_VALUE_EXPLAIN'            => 'This is the minimum score that a voter may assign to a selected option.',
 	'AP_VOTE_OUTSIDE_RANGE'                => 'Every assigned score must be between the configured minimum and maximum values.',

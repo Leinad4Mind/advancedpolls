@@ -21,7 +21,7 @@ class infopoll_controller_test extends TestCase
 		$db->expects($this->never())->method('sql_query');
 		$request = $this->createMock(\phpbb\request\request_interface::class);
 		$request->method('is_ajax')->willReturn(false);
-		$controller = new infopoll($db, $this->createMock(\phpbb\auth\auth::class), $this->user(), $request);
+		$controller = $this->controller($db, $this->createMock(\phpbb\auth\auth::class), $request);
 
 		$response = $controller->details(12);
 
@@ -37,7 +37,7 @@ class infopoll_controller_test extends TestCase
 		$db = $this->createMock(\phpbb\db\driver\driver_interface::class);
 		$db->expects($this->once())
 			->method('sql_query')
-			->with($this->stringContains('WHERE topic_id = 12'))
+			->with($this->stringContains('WHERE t.topic_id = 12'))
 			->willReturn(true);
 		$db->expects($this->once())->method('sql_fetchrow')->with(true)->willReturn(array(
 			'topic_id' => 12,
@@ -58,7 +58,7 @@ class infopoll_controller_test extends TestCase
 			});
 		$request = $this->createMock(\phpbb\request\request_interface::class);
 		$request->method('is_ajax')->willReturn(true);
-		$controller = new infopoll($db, $auth, $this->user(), $request);
+		$controller = $this->controller($db, $auth, $request);
 
 		$response = $controller->details(12);
 
@@ -84,10 +84,65 @@ class infopoll_controller_test extends TestCase
 		$request = $this->createMock(\phpbb\request\request_interface::class);
 		$request->method('is_ajax')->willReturn(true);
 
-		$response = (new infopoll($db, $auth, $this->user(), $request))->details(12);
+		$response = ($this->controller($db, $auth, $request))->details(12);
 
 		$this->assertSame(404, $response->getStatusCode());
 		$this->assertSame(array('error' => 'No topic'), json_decode($response->getContent(), true));
+	}
+
+	public function test_topic_visibility_is_required_before_loading_voter_information()
+	{
+		$db = $this->createMock(\phpbb\db\driver\driver_interface::class);
+		$db->expects($this->once())->method('sql_query')->willReturn(true);
+		$db->expects($this->once())->method('sql_fetchrow')->willReturn([
+			'topic_id' => 12,
+			'forum_id' => 2,
+			'topic_poster' => 7,
+			'topic_visibility' => ITEM_APPROVED,
+			'poll_title' => 'Question',
+		]);
+		$auth = $this->createMock(\phpbb\auth\auth::class);
+		$auth->method('acl_get')->willReturn(true);
+		$request = $this->createMock(\phpbb\request\request_interface::class);
+		$request->method('is_ajax')->willReturn(true);
+		$visibility = $this->createMock(\phpbb\content_visibility::class);
+		$visibility->expects($this->once())->method('is_visible')->with('topic', 2, $this->isType('array'))->willReturn(false);
+		$response = $this->controller($db, $auth, $request, $visibility)->details(12);
+		$this->assertSame(403, $response->getStatusCode());
+	}
+
+	public function test_password_protected_forum_requires_existing_session_access()
+	{
+		$db = $this->createMock(\phpbb\db\driver\driver_interface::class);
+		$db->expects($this->exactly(2))->method('sql_query')->willReturn(true);
+		$db->expects($this->exactly(2))->method('sql_fetchrow')->willReturnOnConsecutiveCalls([
+			'topic_id' => 12,
+			'forum_id' => 2,
+			'topic_poster' => 7,
+			'topic_visibility' => ITEM_APPROVED,
+			'poll_title' => 'Question',
+			'forum_password' => 'configured',
+		], false);
+		$db->expects($this->once())->method('sql_escape')->with('test-session')->willReturn('test-session');
+		$auth = $this->createMock(\phpbb\auth\auth::class);
+		$auth->method('acl_get')->willReturn(true);
+		$request = $this->createMock(\phpbb\request\request_interface::class);
+		$request->method('is_ajax')->willReturn(true);
+		$visibility = $this->createMock(\phpbb\content_visibility::class);
+		$visibility->method('is_visible')->willReturn(true);
+		$user = $this->user();
+		$user->data = ['user_id' => 8];
+		$user->session_id = 'test-session';
+		$response = $this->controller($db, $auth, $request, $visibility, $user)->details(12);
+		$this->assertSame(403, $response->getStatusCode());
+	}
+
+	private function controller($db, $auth, $request, $visibility = null, $user = null)
+	{
+		return new infopoll($db, $auth, $user ?: $this->user(), $request,
+			$this->createMock(\wolfsblvt\advancedpolls\core\multi_question_manager::class),
+			$this->createMock(\wolfsblvt\advancedpolls\core\question_text_formatter::class),
+			$visibility ?: $this->createMock(\phpbb\content_visibility::class));
 	}
 
 	private function user()

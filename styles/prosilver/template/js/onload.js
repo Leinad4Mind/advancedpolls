@@ -184,18 +184,21 @@ $(document).ready(function () {
 			cache: false,
 		}).done(function (data) {
 			var $content = $('<div class="ap-infopoll"></div>');
-			$('<div class="ap-infopoll-question"></div>').html(data.question).appendTo($content);
-			$.each(data.options, function (index, option) {
-				var $option = $('<div class="ap-infopoll-option"></div>').appendTo($content);
-				$('<span class="ap-infopoll-option-title"></span>').html(option.caption).appendTo($option);
-				$('<span class="ap-infopoll-option-total"></span>').text(option.total).appendTo($option);
-				var $voters = $('<span class="ap-infopoll-voters"></span>').appendTo($option);
-				$('<strong></strong>').text(data.voters_label + ': ').appendTo($voters);
-				$('<span></span>').html(option.voters).appendTo($voters);
+			$.each(data.questions || [data], function (index, question) {
+				var $section = $('<section class="ap-infopoll-page"></section>').appendTo($content);
+				$('<div class="ap-infopoll-question"></div>').html(question.question).appendTo($section);
+				$.each(question.options, function (index, option) {
+					var $option = $('<div class="ap-infopoll-option"></div>').appendTo($section);
+					$('<span class="ap-infopoll-option-title"></span>').html(option.caption).appendTo($option);
+					$('<span class="ap-infopoll-option-total"></span>').text(option.total).appendTo($option);
+					var $voters = $('<span class="ap-infopoll-voters"></span>').appendTo($option);
+					$('<strong></strong>').text(data.voters_label + ': ').appendTo($voters);
+					$('<span></span>').html(option.voters).appendTo($voters);
+				});
+				var $allVoters = $('<span class="ap-infopoll-all-voters"></span>').appendTo($section);
+				$('<strong></strong>').text(data.voters_label + ': ').appendTo($allVoters);
+				$('<span></span>').html(question.all_voters).appendTo($allVoters);
 			});
-			var $allVoters = $('<span class="ap-infopoll-all-voters"></span>').appendTo($content);
-			$('<strong></strong>').text(data.voters_label + ': ').appendTo($allVoters);
-			$('<span></span>').html(data.all_voters).appendTo($allVoters);
 			phpbb.alert(data.title, $('<div></div>').append($content).html());
 		}).fail(function (xhr) {
 			var error = xhr.responseJSON && xhr.responseJSON.error ? xhr.responseJSON.error : $button.attr('title');
@@ -208,6 +211,9 @@ $(document).ready(function () {
 	// Refresh the server-rendered poll when a ballot changes result visibility.
 	var visibleResultsCallback = phpbb.ajaxCallbacks['vote_poll'];
 	phpbb.addAjaxCallback('vote_poll', function (res) {
+		if (res.success && $.wolfsblvt.advancedpoll_json_data.wolfsblvt_poll_no_vote) {
+			$('form.topic_poll .poll_view_results').hide();
+		}
 		if (res.success && Boolean(res.results_hidden) !== Boolean($.wolfsblvt.advancedpoll_json_data.wolfsblvt_poll_votes_hide_topic)) {
 			window.location.reload();
 			return;
@@ -239,6 +245,10 @@ $(document).ready(function () {
 	}
 
 	// Modify the "view results" link to set the "don't want to vote"
+	if ($.wolfsblvt.advancedpoll_json_data.hide_view_results && !$('#ap-multi-poll').length) {
+		$('form.topic_poll .poll_view_results').hide();
+	}
+
 	if ($.wolfsblvt.advancedpoll_json_data.wolfsblvt_poll_no_vote) {
 		$('.poll_view_results a').click(function (event) {
 			if ($('#ap-multi-poll').length) {

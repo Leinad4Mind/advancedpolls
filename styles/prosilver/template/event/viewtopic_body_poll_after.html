@@ -1,5 +1,5 @@
 <!-- IF AP_HAS_MULTI_QUESTIONS -->
-<div id="ap-multi-poll" class="ap-multi-poll" data-no-vote="<!-- IF AP_MULTI_NO_VOTE -->1<!-- ELSE -->0<!-- ENDIF -->" data-vote-url="{AP_MULTI_VOTE_URL}" data-type="{AP_MULTI_TYPE}" data-max-options="{AP_MULTI_MAX_OPTIONS}" data-total-value="{AP_MULTI_TOTAL_VALUE}" data-max-value="{AP_MULTI_MAX_VALUE}" data-score-result="{AP_MULTI_SCORE_RESULT}" data-show-percent="<!-- IF AP_MULTI_SHOW_PERCENT -->1<!-- ELSE -->0<!-- ENDIF -->" data-rank-points="{AP_MULTI_RANK_POINTS}" data-primary-required="<!-- IF AP_PRIMARY_REQUIRED -->1<!-- ELSE -->0<!-- ENDIF -->" data-required-error="{L_AP_REQUIRED_QUESTION_MISSING}" data-ranking-error="{L_AP_RANK_SELECTION_INCOMPLETE}" data-too-many-error="{L_TOO_MANY_VOTE_OPTIONS}" data-total-error="{L_AP_TOO_MANY_VOTES}" data-voters-label="{L_AP_VOTERS}{L_COLON}" data-none-label="{L_AP_NONE}">
+<div id="ap-multi-poll" class="ap-multi-poll" data-no-vote="<!-- IF AP_MULTI_NO_VOTE -->1<!-- ELSE -->0<!-- ENDIF -->" data-can-abstain="{% if AP_MULTI_CAN_ABSTAIN %}1{% else %}0{% endif %}" data-vote-url="{AP_MULTI_VOTE_URL}" data-type="{AP_MULTI_TYPE}" data-max-options="{AP_MULTI_MAX_OPTIONS}" data-total-value="{AP_MULTI_TOTAL_VALUE}" data-max-value="{AP_MULTI_MAX_VALUE}" data-score-result="{AP_MULTI_SCORE_RESULT}" data-show-percent="<!-- IF AP_MULTI_SHOW_PERCENT -->1<!-- ELSE -->0<!-- ENDIF -->" data-rank-points="{AP_MULTI_RANK_POINTS}" data-primary-required="<!-- IF AP_PRIMARY_REQUIRED -->1<!-- ELSE -->0<!-- ENDIF -->" data-required-error="{L_AP_REQUIRED_QUESTION_MISSING}" data-ranking-error="{L_AP_RANK_SELECTION_INCOMPLETE}" data-too-many-error="{L_TOO_MANY_VOTE_OPTIONS}" data-total-error="{L_AP_TOO_MANY_VOTES}" data-voters-label="{L_AP_VOTERS}{L_COLON}" data-none-label="{L_AP_NONE}">
 	<!-- BEGIN ap_question -->
 	<section class="ap-poll-page ap-extra-page panel" data-question-id="{ap_question.ID}" data-max-options="{{ ap_question.MAX_OPTIONS }}" data-ranking-error="{{ ap_question.RANK_EXPLAIN|e('html_attr') }}" data-required="<!-- IF ap_question.REQUIRED -->1<!-- ELSE -->0<!-- ENDIF -->" hidden>
 		<div class="inner panel-body">
@@ -36,7 +36,7 @@
 	</section>
 	<!-- END ap_question -->
 	<nav class="ap-poll-navigation" aria-label="{L_AP_POLL_NAVIGATION}">
-		<span class="ap-poll-progress"></span>
+		<span class="ap-poll-progress" aria-live="polite" aria-atomic="true">{{ lang('AP_POLL_PROGRESS') }} <strong class="ap-poll-progress-value"></strong></span>
 		<button type="button" class="button2 btn btn-default ap-poll-previous">{L_PREVIOUS}</button>
 		<button type="button" class="button2 btn btn-default ap-poll-next">{L_NEXT}</button>
 		<!-- IF S_CAN_VOTE --><button type="button" class="button1 btn btn-primary ap-poll-submit">{L_SUBMIT_VOTE}</button><!-- ENDIF -->

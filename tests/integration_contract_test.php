@@ -524,7 +524,8 @@ class integration_contract_test extends TestCase
 			$this->createMock(\phpbb\auth\auth::class),
 			$this->createMock(\phpbb\path_helper::class),
 			$this->createMock(\phpbb\template\template::class),
-			$this->createMock(\phpbb\user::class)
+			$this->createMock(\phpbb\user::class),
+			$this->createMock(\wolfsblvt\advancedpolls\core\question_text_formatter::class)
 		);
 	}
 

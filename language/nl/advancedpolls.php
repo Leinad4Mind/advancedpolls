@@ -97,8 +97,8 @@ $lang = array_merge($lang, [
 	'AP_POLL_LIST_VIEW'    => 'Peiling bekijken',
 	'AP_POLL_LIST_ENDS'    => 'Eindigt op %s',
 	'AP_POLL_LIST_ENDED'   => 'Geëindigd op %s',
-	'AP_POLL_LIST_LEADING' => 'Leidend resultaat: %1$s - %2$s',
-	'AP_POLL_LIST_WINNER'  => 'Winnaar: %1$s - %2$s',
+	'AP_POLL_LIST_LEADING' => '<strong class="ap-poll-result-label">Leidend resultaat:</strong> %1$s - %2$s',
+	'AP_POLL_LIST_WINNER'  => '<strong class="ap-poll-result-label">Winnaar:</strong> %1$s - %2$s',
 // Posting
 	'AP_POLL_TYPE'                 => 'Peilingtype',
 	'AP_POLL_TYPE_EXPLAIN'         => 'Kies hoe gebruikers hun stemmen of punten toekennen.',
@@ -187,6 +187,7 @@ $lang = array_merge($lang, [
 	'AP_MULTI_CONTENT_INVALID'             => 'Elke extra vraag heeft een titel, voldoende geldige opties en een selectielimiet die niet hoger is dan de hoofdlimiet nodig.',
 	'AP_REQUIRED_QUESTION_MISSING'         => 'Beantwoord deze verplichte vraag voordat je doorgaat.',
 	'AP_POLL_NAVIGATION'                   => 'Navigatie door de peilingvragen',
+	'AP_POLL_PROGRESS'                     => 'Peiling',
 	'AP_POLL_MIN_VALUE'                    => 'Minimumscore',
 	'AP_POLL_MIN_VALUE_EXPLAIN'            => 'Dit is de laagste score die een stemmer aan een geselecteerde optie mag toekennen.',
 	'AP_VOTE_OUTSIDE_RANGE'                => 'Elke toegekende score moet tussen de ingestelde minimum- en maximumwaarde liggen.',
