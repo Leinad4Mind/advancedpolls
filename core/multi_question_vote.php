@@ -194,6 +194,11 @@ final class multi_question_vote
 			$normalised[$question_id] = $votes;
 		}
 
+		// Deletion and abstention are separate actions with their own permissions.
+		if (!array_filter($normalised))
+		{
+			return self::error('NO_VOTE_OPTION');
+		}
 		return array('answers' => $normalised, 'error' => false);
 	}
 

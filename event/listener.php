@@ -569,6 +569,12 @@ class listener implements EventSubscriberInterface
 		$poll_template_data['AP_MULTI_SHOW_PERCENT'] = $show_percent;
 		$poll_template_data['AP_MULTI_RANK_POINTS'] = implode(',', $rank_points);
 		$poll_template_data['AP_PRIMARY_REQUIRED'] = !empty($topic_data['wolfsblvt_poll_required']);
+		if ($current && !empty($poll_template_data['S_CAN_VOTE']))
+		{
+			$poll_template_data['AP_CAN_DELETE_VOTE'] = $this->advancedpolls->can_delete_vote(
+				(int) $topic_data['forum_id'], (int) $topic_data['wolfsblvt_poll_vote_mode']
+			);
+		}
 		$poll_template_data['AP_MULTI_NO_VOTE'] = !empty($this->config['wolfsblvt.advancedpolls.activate_no_vote']);
 		$poll_template_data['AP_MULTI_CAN_ABSTAIN'] = !empty($poll_template_data['AP_CAN_ABSTAIN']) && !$this->multi_question_manager->has_ballot(
 			(int) $topic_data['topic_id'],

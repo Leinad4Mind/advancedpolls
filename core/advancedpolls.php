@@ -1437,12 +1437,9 @@ class advancedpolls
 			}
 		}
 
-		$poll_template_data['AP_CAN_DELETE_VOTE'] = !empty($this->config['wolfsblvt.advancedpolls.activate_vote_delete'])
-			&& $this->user->data['is_registered']
-			&& $vote_mode === poll_options::VOTE_MODE_CHANGE
-			&& $this->auth->acl_get('f_votechg', $topic_data['forum_id'])
-			&& !empty($this->cur_voted_val)
-			&& !empty($poll_template_data['S_CAN_VOTE']);
+		$poll_template_data['AP_CAN_DELETE_VOTE'] = !empty($this->cur_voted_val)
+			&& !empty($poll_template_data['S_CAN_VOTE'])
+			&& $this->can_delete_vote((int) $topic_data['forum_id'], $vote_mode);
 		$poll_template_data['AP_POLL_COLLAPSIBLE'] = !empty($this->config['wolfsblvt.advancedpolls.activate_poll_collapsible'])
 			&& !empty($topic_data['wolfsblvt_poll_collapsible']);
 		$poll_template_data['AP_POLL_TOPIC_ID'] = (int) $topic_data['topic_id'];
@@ -1460,6 +1457,14 @@ class advancedpolls
 		$poll_template_data['AP_JSON_DATA'] = 'var wolfsblvt_ap_json_data = ' . json_encode($javascript_vars, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';';
 
 		return;
+	}
+
+	public function can_delete_vote(int $forum_id, int $vote_mode): bool
+	{
+		return !empty($this->config['wolfsblvt.advancedpolls.activate_vote_delete'])
+			&& $this->user->data['is_registered']
+			&& $vote_mode === poll_options::VOTE_MODE_CHANGE
+			&& $this->auth->acl_get('f_votechg', $forum_id);
 	}
 
 	/**

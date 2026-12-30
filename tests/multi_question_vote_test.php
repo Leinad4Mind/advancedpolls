@@ -21,6 +21,18 @@ class multi_question_vote_test extends TestCase
 		array('id' => '7', 'required' => false, 'option_ids' => array(10, 11, 12)),
 	);
 
+	public function test_optional_questions_still_require_one_answer_for_a_normal_vote()
+	{
+		$questions = $this->questions;
+		$questions[0]['required'] = false;
+		$rules = $this->rules(poll_options::TYPE_CHOICE);
+		$answers = ['7' => [10 => 1]];
+		$this->assertFalse(multi_question_vote::validate($questions, $answers, $rules)['error']);
+		$this->assertSame('NO_VOTE_OPTION', multi_question_vote::validate($questions, [], $rules)['error']);
+		$rules['vote_mode'] = poll_options::VOTE_MODE_CHANGE;
+		$this->assertSame('NO_VOTE_OPTION', multi_question_vote::validate($questions, ['7' => [10 => 0]], $rules, $answers)['error']);
+	}
+
 	public function test_optional_question_may_be_skipped_but_required_question_may_not()
 	{
 		$rules = $this->rules(poll_options::TYPE_CHOICE);
