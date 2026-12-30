@@ -99,6 +99,7 @@ class listener implements EventSubscriberInterface
 			'core.page_header'                         => 'add_poll_list_link',				// global poll directory
 			'core.delete_user_before'                  => 'delete_user_before',				// retain or remove poll votes
 			'core.delete_topics_before_query'          => 'delete_topics_before',				// remove multi-page data
+			'core.posting_modify_post_data'            => 'remember_poll_length',
 			'core.posting_modify_submission_errors'    => 'check_config_for_polls',			// posting check before saving
 			'core.posting_modify_template_vars'        => 'config_for_polls_to_template',		// posting to template
 			'core.submit_post_modify_sql_data'         => 'save_config_for_polls',				// posting to db
@@ -181,6 +182,29 @@ class listener implements EventSubscriberInterface
 		$event['lang_set_ext'] = $lang_set_ext;
 	}
 
+	/** Retain the exact duration before phpBB replaces it with the form's whole days. */
+	public function remember_poll_length($event): void
+	{
+		$data = $event['post_data'];
+		if ($event['mode'] === 'edit' && !empty($data['poll_options']) && (int) $event['post_id'] === (int) $data['topic_first_post_id'])
+		{
+			$data['ap_original_count'] = count($data['poll_options']);
+			$data['ap_original_seconds'] = (int) round($data['poll_length'] * 86400);
+			$event['post_data'] = $data;
+		}
+	}
+
+	/** Only the topic editor with poll permission can change the poll. */
+	private function can_write_poll(string $mode, array $data): bool
+	{
+		$first_post = in_array($mode, ['edit', 'edit_topic', 'edit_first_post'], true)
+			&& !empty($data['post_id']) && isset($data['topic_first_post_id'])
+			&& (int) $data['post_id'] === (int) $data['topic_first_post_id'];
+
+		return ($mode === 'post' || $first_post) && !empty($data['forum_id'])
+			&& $this->auth->acl_get('f_poll', (int) $data['forum_id']);
+	}
+
 	/**
 	 * Checks the advanced config for polls before saving into the topic, from the posting page
 	 *
@@ -193,6 +217,18 @@ class listener implements EventSubscriberInterface
 
 		if ($event['submit'] && isset($poll['poll_title']) && $poll['poll_title'])
 		{
+			$data = $event['post_data'];
+			$data['forum_id'] = $event['forum_id'];
+			$data['post_id'] = $event['post_id'];
+			if (!$this->can_write_poll($event['mode'], $data))
+			{
+				return;
+			}
+			if (isset($data['ap_original_seconds']))
+			{
+				$poll['ap_original_seconds'] = $data['ap_original_seconds'];
+				$poll['ap_primary_changed'] = $data['ap_original_count'] !== count($poll['poll_options']);
+			}
 			if (isset($event['post_data']['wolfsblvt_poll_scheduled_start']))
 			{
 				$poll['wolfsblvt_poll_scheduled_start'] = (int) $event['post_data']['wolfsblvt_poll_scheduled_start'];
@@ -277,6 +313,10 @@ class listener implements EventSubscriberInterface
 	 */
 	public function save_multi_questions($event)
 	{
+		if (!$this->can_write_poll($event['mode'], $event['data']))
+		{
+			return;
+		}
 		if ($this->poll_option_appender->has_pending())
 		{
 			$this->poll_option_appender->commit();
@@ -305,7 +345,7 @@ class listener implements EventSubscriberInterface
 			}
 			$questions = $decoded['questions'];
 		}
-		$this->multi_question_manager->sync($topic_id, $questions);
+		$this->multi_question_manager->sync($topic_id, $questions, !empty($poll['ap_primary_changed']));
 	}
 
 	/**
@@ -331,7 +371,7 @@ class listener implements EventSubscriberInterface
 	 */
 	public function save_config_for_polls($event)
 	{
-		if (isset($event['poll']['poll_title']))
+		if (isset($event['poll']['poll_title']) && $this->can_write_poll($event['post_mode'], $event['data']))
 		{
 			$poll = $event['poll'];
 			$editing_topic_poll = in_array($event['post_mode'], ['edit_first_post', 'edit_topic'], true)
@@ -489,7 +529,8 @@ class listener implements EventSubscriberInterface
 		);
 		$distributions = $this->multi_question_manager->load_distributions(array_column($questions, 'id'));
 		$show_results = !empty($poll_template_data['S_DISPLAY_RESULTS']);
-		$show_voters = !empty($topic_data['wolfsblvt_poll_voters_show'])
+		$show_voters = !empty($this->config['wolfsblvt.advancedpolls.activate_poll_voters_show'])
+			&& !empty($topic_data['wolfsblvt_poll_voters_show'])
 			&& $show_results
 			&& $this->auth->acl_get('f_seevoters', (int) $topic_data['forum_id']);
 		$voters = $show_voters ? $this->multi_question_manager->load_voters(array_column($questions, 'id')) : [];

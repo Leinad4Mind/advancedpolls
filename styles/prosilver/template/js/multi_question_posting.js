@@ -23,14 +23,14 @@
 	}
 
 	function escapeHtml(value) {
-		return $('<div>').text(value || '').html();
+		return $('<div>').text(value || '').html().replace(/"/g, '&quot;');
 	}
 
 	function collect() {
 		var updated = [];
 		$editor.find('.ap-question-card').each(function (questionIndex) {
 			var $card = $(this);
-			var originalIds = {};
+			var originalIds = Object.create(null);
 			$.each((questions[questionIndex] && questions[questionIndex].options) || [], function (_, option) {
 				var text = typeof option === 'string' ? option : option.text;
 				originalIds[text] = originalIds[text] || [];

@@ -29,12 +29,13 @@ class multi_question
 	protected $request;
 	protected $config;
 	protected $manager;
+	protected $content_visibility;
 	protected $questions_table;
 	protected $options_table;
 	protected $votes_table;
 	protected $ballots_table;
 
-	public function __construct(\phpbb\db\driver\driver_interface $db, \phpbb\auth\auth $auth, \phpbb\user $user, \phpbb\request\request_interface $request, \phpbb\config\config $config, multi_question_manager $manager, $table_prefix)
+	public function __construct(\phpbb\db\driver\driver_interface $db, \phpbb\auth\auth $auth, \phpbb\user $user, \phpbb\request\request_interface $request, \phpbb\config\config $config, multi_question_manager $manager, $table_prefix, \phpbb\content_visibility $content_visibility)
 	{
 		$this->db = $db;
 		$this->auth = $auth;
@@ -42,6 +43,7 @@ class multi_question
 		$this->request = $request;
 		$this->config = $config;
 		$this->manager = $manager;
+		$this->content_visibility = $content_visibility;
 		$this->questions_table = $table_prefix . 'advancedpolls_questions';
 		$this->options_table = $table_prefix . 'advancedpolls_options';
 		$this->votes_table = $table_prefix . 'advancedpolls_votes';
@@ -221,7 +223,8 @@ class multi_question
 	{
 		// forum_status belongs to the forum, so the forums table is joined
 		$sql = 'SELECT t.topic_id, t.forum_id, t.poll_title, t.poll_start, t.poll_length,
-			t.poll_max_options, t.topic_status, f.forum_status,
+			t.poll_max_options, t.topic_status, f.forum_status, t.topic_visibility, t.topic_poster,
+			t.topic_first_post_id, f.forum_password, fa.forum_id AS unlocked_forum,
 			t.wolfsblvt_poll_type, t.wolfsblvt_poll_min_value, t.wolfsblvt_poll_max_value,
 			t.wolfsblvt_poll_total_value, t.wolfsblvt_poll_rank_points,
 			t.wolfsblvt_poll_vote_mode, t.wolfsblvt_poll_visibility,
@@ -230,7 +233,10 @@ class multi_question
 			t.wolfsblvt_poll_show_percent, t.wolfsblvt_poll_scheduled_start
 			FROM ' . TOPICS_TABLE . ' t
 			INNER JOIN ' . FORUMS_TABLE . ' f ON f.forum_id = t.forum_id
-			WHERE t.topic_id = ' . (int) $topic_id;
+			LEFT JOIN ' . FORUMS_ACCESS_TABLE . ' fa ON fa.forum_id = t.forum_id
+				AND fa.user_id = ' . (int) $this->user->data['user_id'] . "
+				AND fa.session_id = '" . $this->db->sql_escape($this->user->session_id) . "'
+			WHERE t.topic_id = " . (int) $topic_id;
 		$result = $this->db->sql_query($sql);
 		$row = $this->db->sql_fetchrow($result);
 		$this->db->sql_freeresult($result);
@@ -244,7 +250,9 @@ class multi_question
 		{
 			return false;
 		}
-		if (!$this->auth->acl_get('f_read', $forum_id) || !$this->auth->acl_get('f_vote', $forum_id))
+		if (!$this->auth->acl_get('f_read', $forum_id) || !$this->auth->acl_get('f_vote', $forum_id)
+			|| (!empty($topic['forum_password']) && empty($topic['unlocked_forum']))
+			|| !$this->content_visibility->is_visible('topic', $forum_id, $topic))
 		{
 			return false;
 		}
@@ -264,7 +272,7 @@ class multi_question
 		{
 			return false;
 		}
-		if (!empty($topic['wolfsblvt_poll_voters_limit']))
+		if (!empty($this->config['wolfsblvt.advancedpolls.activate_poll_voters_limit']) && !empty($topic['wolfsblvt_poll_voters_limit']))
 		{
 			if (!$this->user->data['is_registered'])
 			{

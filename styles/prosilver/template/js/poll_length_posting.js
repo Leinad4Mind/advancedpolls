@@ -84,29 +84,31 @@ apInitPollLength();
 function apInitPollLength()
 {
 	var year = document.getElementById('wolfsblvt_poll_end_year').value;
-	if (year != "") apPollEnd.setFullYear(year);
 	var mon = document.getElementById('wolfsblvt_poll_end_mon').value;
-	if (mon != "") apPollEnd.setMonth(mon - 1);
 	var mday = document.getElementById('wolfsblvt_poll_end_mday').value;
-	if (mday != "") apPollEnd.setDate(mday);
 	var hours = document.getElementById('wolfsblvt_poll_end_hours').value;
-	if (hours != "") apPollEnd.setHours(hours);
 	var minutes = document.getElementById('wolfsblvt_poll_end_minutes').value;
-	if (minutes != "") apPollEnd.setMinutes(minutes);
-	apPollEnd.setSeconds(0, 0);
-	apRefreshPollEndMinimum();
-	document.getElementById('wolfsblvt_poll_end_datetime').value = apDateTimeValue(apPollEnd);
-
-	var length = document.getElementById('poll_length').value;
-	if (length > 0) apPollLength = length * apPollLengthScale * 3600;
-
-	apPollStart.setTime(apPollEnd.getTime() - apPollLength * 1000);
-	apPollStartInitial = new Date(apPollStart.getTime());
-	if (document.getElementById('wolfsblvt_poll_start'))
-	{
-		apPollStartInitial = apSelectedPollStart();
-		apPollStart = new Date(apPollStartInitial.getTime());
+	var lengthInput = document.getElementById('poll_length');
+	var length = lengthInput.value;
+	if (Number(length) > Number(lengthInput.max)) {
+		lengthInput.max = Math.ceil(length);
 	}
+	apPollLength = length * apPollLengthScale * 3600;
+	if (length > 0 && year > 0 && mon > 0 && mday > 0)
+	{
+		// Set the date together so opening the form on the 31st cannot skip a short month.
+		apPollEnd.setFullYear(year, mon - 1, mday);
+		apPollEnd.setHours(hours, minutes, 0, 0);
+
+		// An existing duration runs from the original start, even after the poll closes.
+		apPollStart.setTime(apPollEnd.getTime() - apPollLength * 1000);
+	}
+	else
+	{
+		apPollStart = apSelectedPollStart();
+		apPollEnd.setTime(apPollStart.getTime() + apPollLength * 1000);
+	}
+	apPollStartInitial = new Date(apPollStart.getTime());
 
 	var duration = (length > 0) ? 1 : 0;
 	document.getElementById('wolfsblvt_poll_duration').selectedIndex = duration;
@@ -116,6 +118,9 @@ function apInitPollLength()
 function apChangeDuration(val)
 {
 	var minimum;
+	// Only the active control participates in validation. phpBB still needs poll_length.
+	document.getElementById('wolfsblvt_poll_end_datetime').disabled = val !== 'wolfsblvt_poll_end';
+	document.getElementById('poll_length').readOnly = val !== 'wolfsblvt_poll_length';
 	if (val == 'wolfsblvt_poll_end')
 	{
 		minimum = apRefreshPollEndMinimum();

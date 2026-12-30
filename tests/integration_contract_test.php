@@ -39,6 +39,7 @@ class integration_contract_test extends TestCase
 			'core.page_header' => 'add_poll_list_link',
 			'core.delete_user_before' => 'delete_user_before',
 			'core.delete_topics_before_query' => 'delete_topics_before',
+			'core.posting_modify_post_data' => 'remember_poll_length',
 			'core.posting_modify_submission_errors' => 'check_config_for_polls',
 			'core.posting_modify_template_vars' => 'config_for_polls_to_template',
 			'core.submit_post_modify_sql_data' => 'save_config_for_polls',
@@ -94,6 +95,10 @@ class integration_contract_test extends TestCase
 		$event = new \ArrayObject(array(
 			'poll' => array('poll_title' => 'Question'),
 			'submit' => true,
+			'mode' => 'post',
+			'forum_id' => 2,
+			'post_id' => 0,
+			'post_data' => [],
 			'error' => array('existing'),
 		));
 		$listener->check_config_for_polls($event);
@@ -133,6 +138,7 @@ class integration_contract_test extends TestCase
 			),
 			'post_mode' => 'edit_first_post',
 			'data' => array(
+				'forum_id' => 2,
 				'topic_id' => 42,
 				'post_id' => 10,
 				'topic_first_post_id' => 10,
@@ -155,7 +161,33 @@ class integration_contract_test extends TestCase
 		$multi->expects($this->never())->method('sync');
 		$listener = $this->create_listener(null, null, $multi, $appender);
 
-		$listener->save_multi_questions(new \ArrayObject(array()));
+		$listener->save_multi_questions(new \ArrayObject([
+			'mode' => 'edit',
+			'data' => ['forum_id' => 2, 'post_id' => 10, 'topic_first_post_id' => 10],
+		]));
+	}
+
+	public function test_replies_and_text_only_editors_cannot_replace_the_poll()
+	{
+		foreach ([['reply', 0, true], ['edit', 11, true], ['edit', 10, false]] as [$mode, $post_id, $can_poll])
+		{
+			$core = $this->createMock(\wolfsblvt\advancedpolls\core\advancedpolls::class);
+			$core->expects($this->never())->method('save_config_for_polls');
+			$core->expects($this->never())->method('check_config_for_polls');
+			$multi = $this->createMock(\wolfsblvt\advancedpolls\core\multi_question_manager::class);
+			$multi->expects($this->never())->method('sync');
+			$request = $this->createMock(\phpbb\request\request_interface::class);
+			$request->method('is_set_post')->willReturn(true);
+			$listener = $this->create_listener($core, null, $multi, null, $request, $can_poll);
+			$data = ['topic_id' => 42, 'forum_id' => 2, 'post_id' => $post_id, 'topic_first_post_id' => 10];
+			$event = new \ArrayObject($data + [
+				'mode' => $mode, 'post_mode' => $mode, 'submit' => true,
+				'data' => $data, 'post_data' => $data, 'poll' => ['poll_title' => 'Question'],
+			]);
+			$listener->check_config_for_polls($event);
+			$listener->save_config_for_polls($event);
+			$listener->save_multi_questions($event);
+		}
 	}
 
 	public function test_listener_refuses_append_path_outside_the_topic_first_post()
@@ -511,8 +543,10 @@ class integration_contract_test extends TestCase
 		$this->assertSame($enabled, $purged);
 	}
 
-	private function create_listener($advancedpolls = null, $lifecycle = null, $multi = null, $appender = null, $request = null)
+	private function create_listener($advancedpolls = null, $lifecycle = null, $multi = null, $appender = null, $request = null, $can_poll = true)
 	{
+		$auth = $this->createMock(\phpbb\auth\auth::class);
+		$auth->method('acl_get')->willReturn($can_poll);
 		return new listener(
 			$advancedpolls ?: $this->createMock(\wolfsblvt\advancedpolls\core\advancedpolls::class),
 			$lifecycle ?: $this->createMock(\wolfsblvt\advancedpolls\core\vote_user_lifecycle::class),
@@ -521,7 +555,7 @@ class integration_contract_test extends TestCase
 			$request ?: $this->createMock(\phpbb\request\request_interface::class),
 			$this->createMock(\phpbb\controller\helper::class),
 			new \phpbb\config\config(array('cookie_name' => 'phpbb')),
-			$this->createMock(\phpbb\auth\auth::class),
+			$auth,
 			$this->createMock(\phpbb\path_helper::class),
 			$this->createMock(\phpbb\template\template::class),
 			$this->createMock(\phpbb\user::class),

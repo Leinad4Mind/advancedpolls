@@ -16,8 +16,12 @@ use wolfsblvt\advancedpolls\core\multi_question_manager;
 
 class multi_question_controller_test extends TestCase
 {
-	public function test_scheduled_poll_rejects_multi_question_votes_before_start()
+	public function test_ballots_require_a_visible_open_topic_and_forum_access()
 	{
+		$visibility = $this->createMock(\phpbb\content_visibility::class);
+		$visibility->method('is_visible')->willReturnCallback(static function ($type, $forum_id, $topic) {
+			return !empty($topic['topic_visibility']);
+		});
 		$auth = $this->createMock(\phpbb\auth\auth::class);
 		$auth->method('acl_get')->willReturn(true);
 		$user = $this->createMock(\phpbb\user::class);
@@ -29,16 +33,25 @@ class multi_question_controller_test extends TestCase
 			$this->createMock(\phpbb\request\request_interface::class),
 			new \phpbb\config\config(array()),
 			$this->createMock(multi_question_manager::class),
-			'phpbb_'
+			'phpbb_',
+			$visibility
 		);
 		$can_vote = new \ReflectionMethod($controller, 'can_vote');
 		$can_vote->setAccessible(true);
 
-		$this->assertFalse($can_vote->invoke($controller, array(
+		$topic = [
 			'forum_id' => 2,
+			'forum_status' => 0,
+			'topic_status' => 0,
+			'topic_visibility' => 1,
 			'poll_start' => time(),
 			'poll_length' => 0,
-			'wolfsblvt_poll_scheduled_start' => time() + 3600,
-		)));
+		];
+		$this->assertTrue($can_vote->invoke($controller, $topic));
+		$this->assertFalse($can_vote->invoke($controller, $topic + ['wolfsblvt_poll_scheduled_start' => time() + 3600]));
+		$this->assertFalse($can_vote->invoke($controller, ['topic_visibility' => 0] + $topic));
+		$topic['forum_password'] = 'protected';
+		$this->assertFalse($can_vote->invoke($controller, $topic));
+		$this->assertTrue($can_vote->invoke($controller, $topic + ['unlocked_forum' => 2]));
 	}
 }

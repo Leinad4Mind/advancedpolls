@@ -421,6 +421,75 @@ class advancedpolls_core_test extends TestCase
 		$this->assertSame(array('Invalid start'), $core->check_config_for_polls($poll));
 	}
 
+	public function test_text_edit_after_manual_close_preserves_the_exact_second()
+	{
+		$start = gmmktime(19, 0, 0, 12, 20, 2020);
+		$core = $this->create_core([
+			'wolfsblvt_poll_duration' => 'wolfsblvt_poll_length',
+			'wolfsblvt_poll_end_year' => 2020,
+			'wolfsblvt_poll_end_mon' => 12,
+			'wolfsblvt_poll_end_mday' => 20,
+			'wolfsblvt_poll_end_hours' => 21,
+			'wolfsblvt_poll_end_minutes' => 0,
+		], ['wolfsblvt.advancedpolls.activate_poll_end' => 1]);
+		$poll = ['poll_start' => $start, 'poll_length' => 1, 'poll_max_options' => 1, 'ap_original_seconds' => 7237];
+		$this->assertSame([], $core->check_config_for_polls($poll));
+		$this->assertSame(7237, (int) round($poll['poll_length'] * 86400));
+		$this->assertSame($start, $poll['poll_start']);
+	}
+
+	public function test_editing_a_closed_poll_keeps_its_schedule_and_notification_state()
+	{
+		$start = gmmktime(23, 59, 0, 12, 20, 2020);
+		$core = $this->create_core([
+			'wolfsblvt_poll_start' => '',
+			'wolfsblvt_poll_duration' => 'wolfsblvt_poll_length',
+			'wolfsblvt_poll_length_scale' => 24,
+			'wolfsblvt_poll_end_year' => 2020,
+			'wolfsblvt_poll_end_mon' => 12,
+			'wolfsblvt_poll_end_mday' => 23,
+			'wolfsblvt_poll_end_hours' => 23,
+			'wolfsblvt_poll_end_minutes' => 59,
+		], [
+			'wolfsblvt.advancedpolls.activate_poll_start' => 1,
+			'wolfsblvt.advancedpolls.activate_poll_end' => 1,
+		]);
+		$poll = [
+			'poll_start' => $start,
+			'poll_length' => 3,
+			'poll_max_options' => 1,
+			'wolfsblvt_poll_scheduled_start' => $start,
+		];
+
+		$this->assertSame([], $core->check_config_for_polls($poll));
+		$sql_data = [TOPICS_TABLE => ['sql' => [
+			'poll_start' => $poll['poll_start'],
+			'poll_length' => (int) ($poll['poll_length'] * 86400),
+			'wolfsblvt_poll_notified' => 1,
+		]]];
+		$core->save_config_for_polls($sql_data);
+		$topic = $sql_data[TOPICS_TABLE]['sql'];
+		$this->assertSame($start, (int) $topic['poll_start']);
+		$this->assertSame($start, $topic['wolfsblvt_poll_scheduled_start']);
+		$this->assertSame(3 * 86400, $topic['poll_length']);
+		$this->assertSame(1, $topic['wolfsblvt_poll_notified']);
+	}
+
+	public function test_clearing_a_future_scheduled_start_still_cancels_it()
+	{
+		$core = $this->create_core(['wolfsblvt_poll_start' => ''], [
+			'wolfsblvt.advancedpolls.activate_poll_start' => 1,
+		]);
+		$poll = [
+			'poll_start' => 0,
+			'poll_length' => 0,
+			'poll_max_options' => 1,
+			'wolfsblvt_poll_scheduled_start' => time() + 7200,
+		];
+		$this->assertSame([], $core->check_config_for_polls($poll));
+		$this->assertSame(0, $poll['wolfsblvt_poll_scheduled_start']);
+	}
+
 	public function test_existing_scheduled_start_is_preserved_when_field_is_not_posted()
 	{
 		$scheduled_start = time() + 7200;

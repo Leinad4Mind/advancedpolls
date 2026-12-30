@@ -2,6 +2,14 @@
 
 All notable changes to Advanced Polls are documented here.
 
+## 1.8.3 - 2026-12-30
+
+- Preview and save topic edits after a poll has closed without reopening it or losing votes. Preserve the exact closing time of manually closed polls and allow edits to polls longer than 999 days.
+- Keep poll settings and ballots intact when editing without poll permissions, replying, or editing a reply.
+- Preserve quotation marks in additional question titles and respect an unchecked first-question requirement.
+- Keep questionnaire ballots consistent when phpBB resets votes after a change in the number of options. Use the existing append mode to add options without resetting votes.
+- Apply topic visibility, password-protected forum access and ACP voter settings consistently to multi-question polls.
+
 ## 1.8.2 - 2026-12-21
 
 - Show moderator voter information for every question in a questionnaire, in ballot order, respecting topic visibility and forum access.

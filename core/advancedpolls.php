@@ -163,10 +163,15 @@ class advancedpolls
 		if (!empty($this->config['wolfsblvt.advancedpolls.activate_poll_start'])
 			&& $this->request->is_set_post('wolfsblvt_poll_start'))
 		{
-			$scheduled_start = $this->parse_scheduled_start($this->request->variable('wolfsblvt_poll_start', ''));
-			if ($scheduled_start === false || ($scheduled_start > 0 && $scheduled_start <= $current_time))
+			$requested_start = $this->parse_scheduled_start($this->request->variable('wolfsblvt_poll_start', ''));
+			if ($requested_start === false || ($requested_start > 0 && $requested_start <= $current_time))
 			{
 				return [$this->user->lang['AP_POLL_START_INVALID']];
+			}
+			// The editor leaves the start field blank once a scheduled poll has opened.
+			if ($requested_start || $scheduled_start > $current_time)
+			{
+				$scheduled_start = $requested_start;
 			}
 			$poll['wolfsblvt_poll_scheduled_start'] = $scheduled_start;
 		}
@@ -210,6 +215,17 @@ class advancedpolls
 			}
 
 			$new_poll_length = 0;
+			// A manual close can leave a fraction of a day. The editor displays
+			// whole days and minute precision, so keep the stored seconds on a text edit.
+			if (!empty($poll['ap_original_seconds']) && !$effective_scheduled_start
+				&& $duration_mode === 'wolfsblvt_poll_length' && $poll_length_scale === 24
+				&& $poll['poll_length'] == ceil($poll['ap_original_seconds'] / 86400)
+				&& abs($new_poll_end - ($poll_start + $poll['ap_original_seconds'])) < 60)
+			{
+				$poll['poll_length'] = $poll['ap_original_seconds'] / 86400;
+				$poll['poll_start'] = $poll_start;
+				return [];
+			}
 			if (abs($new_poll_end - $poll_end) > 60)
 			{
 				if ($new_poll_end > $current_time)
@@ -1672,7 +1688,7 @@ class advancedpolls
 		$valid_options['wolfsblvt_poll_vote_mode'] = isset($this->config['wolfsblvt.advancedpolls.default_poll_vote_mode'])
 			? (int) $this->config['wolfsblvt.advancedpolls.default_poll_vote_mode']
 			: poll_options::VOTE_MODE_NO_CHANGE;
-		$valid_options['wolfsblvt_poll_required'] = true;
+		$valid_options['wolfsblvt_poll_required'] = false;
 		$valid_options['wolfsblvt_poll_score_result'] = isset($this->config['wolfsblvt.advancedpolls.default_poll_score_result'])
 			? (int) $this->config['wolfsblvt.advancedpolls.default_poll_score_result']
 			: poll_options::SCORE_RESULT_TOTAL;

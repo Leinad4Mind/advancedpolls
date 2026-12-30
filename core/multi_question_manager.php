@@ -271,9 +271,10 @@ class multi_question_manager
 	 *
 	 * @param int   $topic_id Topic ID
 	 * @param array $questions Validated questions
+	 * @param bool $primary_changed phpBB reset the native votes after an option count change
 	 * @return void
 	 */
-	public function sync($topic_id, array $questions)
+	public function sync($topic_id, array $questions, bool $primary_changed = false)
 	{
 		$topic_id = (int) $topic_id;
 		$existing = $this->load($topic_id);
@@ -289,7 +290,7 @@ class multi_question_manager
 		$this->db->sql_transaction('begin');
 		try
 		{
-			if ($this->definition_changed($existing, $questions))
+			if (($primary_changed && $existing) || $this->definition_changed($existing, $questions))
 			{
 				// A completed ballot cannot be mapped safely after pages or option IDs
 				// change. Reset the whole topic poll, as phpBB does when the native
