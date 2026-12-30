@@ -129,7 +129,9 @@ function apChangeDuration(val)
 	apUpdatePollEnd(val != '');
 	document.getElementById('wolfsblvt_poll_length').style.display='none';
 	document.getElementById('wolfsblvt_poll_end').style.display='none';
-	if (val != '') document.getElementById(val).style.display='inline-block';
+	if (val !== '') {
+		document.getElementById(val).style.display = 'inline-flex';
+	}
 }
 
 function apAdjustLengthScale(newScale)

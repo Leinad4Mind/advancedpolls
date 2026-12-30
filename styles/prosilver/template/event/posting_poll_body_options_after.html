@@ -20,23 +20,22 @@
 	<div id="ap_poll_length_container" style="display:none;" jxdom-target="label > #poll_length" jxdom-closest="dl" jxdom-action="replace">
 <!-- Replace the dl ancestor of a #poll_length element directly under a label with the contents of this element -->
 <dl>
-	<dt><label for="wolfsblvt_poll_duration">{L_AP_RUN_POLL}{L_COLON}</label></dt>
-	<dd>
+	<dt><label id="ap-poll-duration-label" for="wolfsblvt_poll_duration">{L_AP_RUN_POLL}{L_COLON}</label></dt>
+	<dd class="ap-poll-duration">
 		<select name="wolfsblvt_poll_duration" id="wolfsblvt_poll_duration" onchange="apChangeDuration(this.value);">
 			<option value="" selected="selected">{L_AP_RUN_POLL_INDEFINITELY}</option>
 			<option value="wolfsblvt_poll_length">{L_AP_RUN_POLL_FOR}</option>
 			<option value="wolfsblvt_poll_end">{L_AP_RUN_POLL_UNTIL}</option>
 		</select>
-		<span id="wolfsblvt_poll_length" style="display: none; margin: 0px 10px;">
-			<input style="width: 4em !important;" id="poll_length" name="poll_length" size="3" maxlength="3" min="0" max="999" value="{POLL_LENGTH}" class="inputbox autowidth" type="number" onchange="apAdjustLength(this.value);">
+		<span id="wolfsblvt_poll_length" style="display: none;">
+			<input aria-labelledby="ap-poll-duration-label" id="poll_length" name="poll_length" min="0" max="999" value="{POLL_LENGTH}" class="inputbox autowidth" type="number" onchange="apAdjustLength(this.value);">
 			<select name="wolfsblvt_poll_length_scale" onchange="apAdjustLengthScale(this.value);">
 				<option value="1">{L_HOURS}</option>
 				<option value="24" selected="selected">{L_DAYS}</option>
 			</select>
-			&nbsp;
 			<strong id="wolfsblvt_poll_end_label"></strong>
 		</span>
-		<span id="wolfsblvt_poll_end" style="display: none; margin: 0px 10px;">
+		<span id="wolfsblvt_poll_end" style="display: none;">
 			<input type="datetime-local" id="wolfsblvt_poll_end_datetime" class="inputbox autowidth ap-poll-end-datetime" step="60" onfocus="apRefreshPollEndMinimum();" onchange="apAdjustEndDateTime(this.value);" />
 			<input type="hidden" id="wolfsblvt_poll_end_year" name="wolfsblvt_poll_end_year" value="{WOLFSBLVT_POLL_END_YEAR}" />
 			<input type="hidden" id="wolfsblvt_poll_end_mon" name="wolfsblvt_poll_end_mon" value="{WOLFSBLVT_POLL_END_MON}" />
@@ -98,7 +97,7 @@
 <hr class="dashed" />
 <!-- ENDIF -->
 
-<!-- IF not WOLFSBLVT_POLL_END and not WOLFSBLVT_POLL_SCORING -->
+<!-- IF not WOLFSBLVT_POLL_START and not WOLFSBLVT_POLL_END and not WOLFSBLVT_POLL_SCORING -->
 	<hr class="dashed" />
 <!-- ENDIF -->
 

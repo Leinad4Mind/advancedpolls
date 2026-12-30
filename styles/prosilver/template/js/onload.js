@@ -9,6 +9,67 @@
  */
 
 $(document).ready(function () {
+	// The primary question renders the voter list beside its option. Keep both together
+	// when wrapping, and preserve the sibling lookup used by AJAX voting.
+	$('form.topic_poll fieldset.polls, .ap-extra-page fieldset.polls').each(function () {
+		var $options = $(this).children('[data-poll-option-id]');
+		if (!$options.find('img.postimage').length) {
+			return;
+		}
+
+		$(this).addClass('ap-image-options');
+		$options.not('.ap-extra-option').each(function () {
+			var $option = $(this);
+			$option.add($option.nextUntil('[data-poll-option-id]', '.poll_voters_box'))
+				.wrapAll('<div class="ap-image-option"></div>');
+		});
+
+		var group = this;
+		var items = $(group).children('.ap-image-option, .ap-extra-option').get();
+		var captions = $options.children('dt').get();
+
+		function alignRows() {
+			if (!group.clientWidth) {
+				return;
+			}
+
+			// Count natural lines first, then balance them (e.g. 3 + 2 instead of 4 + 1).
+			group.style.removeProperty('--ap-choice-width');
+			items.forEach(function (item) { item.style.removeProperty('--ap-caption-height'); });
+			var lines = 1;
+			for (var i = 1; i < items.length; i++) {
+				if (items[i].offsetTop !== items[i - 1].offsetTop) {
+					lines++;
+				}
+			}
+			if (lines > 1) {
+				var columns = Math.ceil(items.length / lines);
+				group.style.setProperty('--ap-choice-width', 'calc((100% + var(--ap-gap)) / ' + columns + ' - var(--ap-gap))');
+			}
+
+			// Only captions determine the height above the results, never voter lists.
+			var heights = {};
+			var rows = items.map(function (item, index) {
+				var row = item.offsetTop;
+				heights[row] = Math.max(heights[row] || 0, captions[index].offsetHeight);
+				return row;
+			});
+			items.forEach(function (item, index) {
+				item.style.setProperty('--ap-caption-height', heights[rows[index]] + 'px');
+			});
+		}
+
+		alignRows();
+		if (window.ResizeObserver) {
+			var observer = new ResizeObserver(function () {
+				window.requestAnimationFrame(alignRows);
+			});
+			observer.observe(group);
+			captions.forEach(function (caption) { observer.observe(caption); });
+			$options.find('img, .poll_option_select').each(function () { observer.observe(this); });
+		}
+	});
+
 	function installRanking() {
 		if (!$.wolfsblvt.advancedpoll_json_data.wolfsblvt_poll_ranking) {
 			return;

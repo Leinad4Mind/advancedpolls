@@ -9,6 +9,8 @@ All notable changes to Advanced Polls are documented here.
 - Preserve quotation marks in additional question titles and respect an unchecked first-question requirement.
 - Keep questionnaire ballots consistent when phpBB resets votes after a change in the number of options. Use the existing append mode to add options without resetting votes.
 - Apply topic visibility, password-protected forum access and ACP voter settings consistently to multi-question polls.
+- Balance image choices across rows in prosilver and align scores, result bars and voter lists on every question.
+- Improve spacing around the duration controls, the warning about adding options and collapsed questionnaires.
 
 ## 1.8.2 - 2026-12-21
 
